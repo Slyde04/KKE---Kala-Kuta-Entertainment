@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KKE — MATCH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Teko:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --p1-color: #ff4466; --p2-color: #44aaff; --accent: #ffee44; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { overflow:hidden; background:#08080f; font-family:'Rajdhani',sans-serif; color:#fff; touch-action:none; user-select:none; -webkit-user-select:none; }
+  canvas { display:block; z-index: 1; position: absolute; top: 0; left: 0; }
+  #hud { position:absolute; top:0; left:0; right:0; padding:14px 20px; display:flex; justify-content:space-between; pointer-events:none; z-index:10; opacity:0; transition:opacity 0.5s; }
+  #hud.visible { opacity:1; }
+  .panel { background:rgba(0,0,0,0.65); border:2px solid; padding:10px 16px; min-width:220px; backdrop-filter:blur(6px); }
+  .panel.p1 { border-color:var(--p1-color); box-shadow:0 0 20px rgba(255,68,102,0.3); }
+  .panel.p2 { border-color:var(--p2-color); box-shadow:0 0 20px rgba(68,170,255,0.3); text-align:right; }
+  .name { font-size:14px; font-weight:bold; letter-spacing:2px; margin-bottom:6px; }
+  .bar { height:10px; background:#1a1a25; margin:3px 0; position:relative; overflow:hidden; border:1px solid #333; }
+  .bar-fill { height:100%; transition:width 0.12s ease-out; }
+  .health-fill { background:linear-gradient(90deg,#ff2244,#ffaa44); }
+  .momentum-fill { background:linear-gradient(90deg,#44aaff,#ffee44); }
+  .momentum-fill.full { background:linear-gradient(90deg,#ff44ff,#ffee44,#ff44ff); animation:pulse 0.6s infinite; }
+  @keyframes pulse { 0%,100%{filter:brightness(1);} 50%{filter:brightness(1.6);} }
+  .state { font-size:11px; opacity:0.85; margin-top:4px; letter-spacing:1px; }
+  .finisher { color:var(--accent); font-weight:bold; }
+  .stats { font-size:10px; opacity:0.6; margin-top:2px; }
+  .match-type-badge { font-size:12px; color:var(--accent); margin-top:4px; letter-spacing:2px; font-weight:bold; }
+  .weapon-indicator { position:absolute; bottom:140px; font-size:16px; font-weight:bold; opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:10; font-family:'Teko',sans-serif; }
+  .weapon-indicator.visible { opacity:1; }
+  .weapon-indicator.p1 { left:20px; color:var(--p1-color); }
+  .weapon-indicator.p2 { right:20px; color:var(--p2-color); }
+  #crowdMeter { position:absolute; top:48px; left:50%; transform:translateX(-50%); width:200px; z-index:10; pointer-events:none; opacity:0; transition:opacity 0.5s; }
+  #crowdMeter.visible { opacity:1; }
+  #crowdMeter .label { font-size:9px; letter-spacing:2px; opacity:0.6; text-align:center; margin-bottom:2px; }
+  #crowdBar { height:6px; background:#1a1a25; border:1px solid #333; overflow:hidden; }
+  #crowdBar-fill { height:100%; background:linear-gradient(90deg,#44ff44,#ffee44,#ff4444); transition:width 0.1s; }
+  #flash { position:absolute; top:42%; left:50%; transform:translate(-50%,-50%); font-family:'Teko',sans-serif; font-size:82px; font-weight:bold; opacity:0; pointer-events:none; z-index:20; text-shadow:0 0 24px currentColor; transition:opacity 0.25s; letter-spacing:4px; white-space:nowrap; }
+  #winner { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-family:'Teko',sans-serif; font-size:100px; font-weight:bold; opacity:0; pointer-events:none; z-index:30; text-shadow:0 0 40px currentColor; letter-spacing:6px; transition:opacity 0.5s; }
+  #prompt { position:absolute; display:none; pointer-events:none; z-index:15; font-size:18px; font-weight:bold; color:var(--accent); text-shadow:0 0 8px #000; transform:translate(-50%,-50%); }
+  #pinCount { position:absolute; top:35%; left:50%; transform:translate(-50%,-50%); font-family:'Teko',sans-serif; font-size:160px; font-weight:bold; opacity:0; pointer-events:none; z-index:25; text-shadow:0 0 40px var(--accent); transition:opacity 0.15s; }
+  #pinUI { position:absolute; top:20%; left:50%; transform:translateX(-50%); display:none; z-index:15; text-align:center; }
+  #pinUI .pin-title { font-family:'Teko',sans-serif; font-size:48px; color:var(--accent); text-shadow:0 0 10px #000; }
+  #pinUI .pin-meters { display:flex; gap:20px; align-items:center; justify-content:center; margin-top:10px; }
+  #pinUI .pin-bar { width:150px; height:24px; background:#333; border:2px solid #fff; }
+  #nameCard { position:absolute; top:28%; left:-600px; display:flex; z-index:25; pointer-events:none; opacity:0; transition:left 0.7s cubic-bezier(0.16,1,0.3,1), opacity 0.4s; }
+  #nameCard.visible { left:60px; opacity:1; }
+  #nameCard.exiting { left:-600px; opacity:0; }
+  #nameCard .color-bar { width:14px; height:90px; box-shadow:0 0 30px currentColor; }
+  #nameCard .text-area { background:rgba(0,0,0,0.88); padding:14px 28px; border:2px solid currentColor; border-left:none; }
+  #nameCard .wrestler-name { font-family:'Teko',sans-serif; font-size:42px; font-weight:bold; letter-spacing:5px; color:#fff; line-height:1; }
+  #nameCard .wrestler-subtitle { font-size:14px; opacity:0.6; letter-spacing:3px; margin-top:6px; color:#fff; }
+  #entranceFlash { position:absolute; top:0; left:0; width:100%; height:100%; background:transparent; pointer-events:none; z-index:24; transition:opacity 0.6s; opacity:0; }
+  #entranceFlash.flash { opacity:0.5; transition:opacity 0.05s; }
+  #skipHint { position:absolute; bottom:50px; left:50%; transform:translateX(-50%); font-size:14px; opacity:0; pointer-events:none; z-index:25; color:var(--accent); text-shadow:0 0 6px #000; transition:opacity 0.5s; }
+  #skipHint.visible { opacity:0.6; animation:skipPulse 2s infinite; }
+  @keyframes skipPulse { 0%,100%{opacity:0.4;} 50%{opacity:0.7;} }
+  #loadingScreen { position:absolute; inset:0; z-index:50; background:#08080f; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #loadingScreen.hidden { display:none; }
+  .loading-title { font-family:'Teko',sans-serif; font-size:72px; color:var(--accent); letter-spacing:8px; text-shadow:0 0 30px var(--accent); }
+  .loading-sub { margin-top:8px; color:#888; letter-spacing:3px; }
+  #touchControls { position:absolute; bottom:0; left:0; right:0; top:0; pointer-events:none; z-index:11; display:none; touch-action:none; }
+  #touchControls.visible { display:block; }
+  #joystickBase { position:absolute; bottom:30px; left:30px; width:130px; height:130px; border:3px solid rgba(255,255,255,0.25); border-radius:50%; background:rgba(0,0,0,0.3); pointer-events:auto; touch-action:none; }
+  #joystickThumb { position:absolute; left:50%; top:50%; width:58px; height:58px; border-radius:50%; background:radial-gradient(circle, rgba(255,68,102,0.8), rgba(180,30,50,0.9)); border:2px solid rgba(255,255,255,0.4); pointer-events:none; transform:translate(-50%,-50%); }
+  .touch-btn { position:absolute; border-radius:50%; pointer-events:auto; touch-action:none; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:bold; color:#fff; border:2px solid rgba(255,255,255,0.3); }
+  #btnPunch { bottom:130px; right:30px; width:85px; height:85px; background:radial-gradient(circle, rgba(255,68,102,0.5), rgba(120,20,40,0.7)); color:#ff4466; }
+  #btnGrapple { bottom:45px; right:125px; width:75px; height:75px; background:radial-gradient(circle, rgba(68,170,255,0.5), rgba(20,80,140,0.7)); color:#44aaff; font-size:10px; }
+  #btnSprint { bottom:50px; right:210px; width:65px; height:65px; background:radial-gradient(circle, rgba(255,238,68,0.4), rgba(150,130,20,0.6)); color:#ffee44; font-size:10px; }
+  #btnFinisher { bottom:160px; right:115px; width:60px; height:60px; background:radial-gradient(circle, rgba(255,68,238,0.5), rgba(120,20,100,0.7)); color:#ff44ee; font-size:8px; display:none; }
+  #btnFinisher.ready { display:flex; animation:finisherGlow 0.8s infinite; }
+  @keyframes finisherGlow { 0%,100%{box-shadow:0 0 10px #ff44ee;} 50%{box-shadow:0 0 30px #ff44ee;} }
+  #pauseOverlay { position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.85); z-index:40; display:none; flex-direction:column; align-items:center; justify-content:center; pointer-events:auto; }
+  #pauseOverlay.visible { display:flex; }
+  .pause-title { font-family:'Teko',sans-serif; font-size:80px; color:var(--accent); text-shadow:0 0 20px var(--accent); margin-bottom:40px; letter-spacing:8px; }
+  .pause-btn { font-family:'Teko',sans-serif; font-size:36px; padding:8px 40px; margin-bottom:15px; border:2px solid #555; background:rgba(20,20,30,0.9); color:#ccc; cursor:pointer; transition:all 0.2s; min-width:280px; text-align:center; }
+  .pause-btn:hover { border-color:var(--accent); color:var(--accent); background:rgba(40,40,60,0.9); }
+  .pause-btn.primary { border-color:var(--accent); color:var(--accent); }
+  .pause-hint { font-size:12px; color:#666; margin-top:20px; letter-spacing:1px; }
+  .controls-panel { position:absolute; bottom:20px; z-index:12; background:rgba(8,8,15,0.95); border-radius:10px; border:2px solid; opacity:0; transform:translateY(10px); transition:opacity 0.4s, transform 0.4s; pointer-events:none; }
+  .controls-panel.visible { opacity:1; transform:translateY(0); pointer-events:auto; }
+  .controls-panel.p1 { left:20px; border-color:var(--p1-color); }
+  .controls-panel.p2 { right:20px; border-color:var(--p2-color); }
+  .controls-body { padding:14px 16px 12px; }
+  .controls-header { font-family:'Teko',sans-serif; font-size:18px; font-weight:700; letter-spacing:3px; margin-bottom:10px; }
+  .controls-panel.p1 .controls-header { color:var(--p1-color); }
+  .controls-panel.p2 .controls-header { color:var(--p2-color); }
+  .key-row { display:flex; gap:14px; margin-bottom:8px; align-items:center; }
+  .key-cap { display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:26px; padding:0 5px; background:linear-gradient(180deg,#3a3a4e,#2a2a3a); border:1px solid #5a5a6e; border-radius:5px; font-family:'Rajdhani',monospace; font-size:14px; font-weight:700; color:#fff; }
+  body.touch .controls-panel { display:none !important; }
+  .back-link { position:absolute; top:12px; left:12px; z-index:12; font-family:'Teko',sans-serif; font-size:20px; padding:4px 14px; border:2px solid #555; background:rgba(0,0,0,0.6); color:#aaa; cursor:pointer; text-decoration:none; transition:all 0.2s; }
+  .back-link:hover { border-color:var(--accent); color:var(--accent); }
+  #credits { position:absolute; bottom:4px; right:8px; font-size:11px; color:#666; z-index:21; pointer-events:none; }
+</style>
+</head>
+<body>
+<div id="loadingScreen">
+  <div class="loading-title">LOADING MATCH</div>
+  <div class="loading-sub">KALA KUTA ENTERTAINMENT</div>
+</div>
+
+<div id="hud">
+  <div class="panel p1"><div class="name">P1</div><div class="bar"><div class="bar-fill health-fill" id="p1hp" style="width:100%"></div></div><div class="bar"><div class="bar-fill momentum-fill" id="p1mom" style="width:0%"></div></div><div class="state" id="p1state">IDLE</div><div class="stats" id="p1stats">HITS: 0 | KD: 0</div><div class="match-type-badge" id="p1matchtype"></div></div>
+  <div class="panel p2"><div class="name">P2</div><div class="bar"><div class="bar-fill health-fill" id="p2hp" style="width:100%"></div></div><div class="bar"><div class="bar-fill momentum-fill" id="p2mom" style="width:0%"></div></div><div class="state" id="p2state">IDLE</div><div class="stats" id="p2stats">HITS: 0 | KD: 0</div><div class="match-type-badge" id="p2matchtype"></div></div>
+</div>
+<div id="weaponP1" class="weapon-indicator p1"></div>
+<div id="weaponP2" class="weapon-indicator p2"></div>
+<div id="crowdMeter"><div class="label">CROWD EXCITEMENT</div><div id="crowdBar"><div id="crowdBar-fill" style="width:0%"></div></div></div>
+<div id="pinUI"><div class="pin-title">PIN ATTEMPT!</div><div class="pin-meters"><div class="pin-bar" style="border-color:var(--p1-color);"><div id="pinMeterP1" style="width:50%; height:100%; background:var(--p1-color);"></div></div><div class="pin-bar" style="border-color:var(--p2-color);"><div id="pinMeterP2" style="width:50%; height:100%; background:var(--p2-color);"></div></div></div></div>
+<div id="controlsP1" class="controls-panel p1"><div class="controls-body"><div class="controls-header">PLAYER 1</div><div class="key-row"><span class="key-cap">W</span><span class="key-cap">A</span><span class="key-cap">S</span><span class="key-cap">D</span> MOVE</div><div class="key-row"><span class="key-cap" style="min-width:48px;">SHIFT</span> SPRINT</div><div class="key-row"><span class="key-cap">F</span> PUNCH &nbsp;<span class="key-cap">G</span> GRAPPLE</div><div class="key-row"><span class="key-cap">R</span> FINISHER &nbsp;<span class="key-cap">V</span> CLIMB</div></div></div>
+<div id="controlsP2" class="controls-panel p2"><div class="controls-body"><div class="controls-header">PLAYER 2</div><div class="key-row"><span class="key-cap">&#8593;</span><span class="key-cap">&#8592;</span><span class="key-cap">&#8595;</span><span class="key-cap">&#8594;</span> MOVE</div><div class="key-row"><span class="key-cap" style="min-width:48px;">R-SHIFT</span> SPRINT</div><div class="key-row"><span class="key-cap">/</span> PUNCH &nbsp;<span class="key-cap">.</span> GRAPPLE</div><div class="key-row"><span class="key-cap">,</span> FINISHER &nbsp;<span class="key-cap">M</span> CLIMB</div></div></div>
+<div id="nameCard"><div class="color-bar" id="nameCardBar"></div><div class="text-area" id="nameCardText"><div class="wrestler-name" id="nameCardName"></div><div class="wrestler-subtitle" id="nameCardSubtitle"></div></div></div>
+<div id="entranceFlash"></div>
+<div id="skipHint">[ ENTER ] SKIP ENTRANCE</div>
+<div id="touchControls"><div id="joystickBase"><div id="joystickThumb"></div></div><div class="touch-btn" id="btnPunch">PUNCH</div><div class="touch-btn" id="btnGrapple">GRAB/CLIMB</div><div class="touch-btn" id="btnSprint">SPRINT</div><div class="touch-btn" id="btnFinisher">FINISH</div></div>
+<div id="pauseOverlay">
+  <div class="pause-title">PAUSED</div>
+  <button class="pause-btn primary" id="pauseResume">RESUME</button>
+  <button class="pause-btn" id="pauseRestart">RESTART MATCH</button>
+  <button class="pause-btn" id="pauseExit">EXIT TO MENU</button>
+  <div class="pause-hint">PRESS ESC TO RESUME</div>
+</div>
+<a href="index.html" class="back-link">&#9664; MENU</a>
+<div id="prompt"></div><div id="flash"></div><div id="pinCount"></div><div id="winner"></div>
+<div id="credits">Music: TheFatRat &middot; tn-shi &middot; azali</div>
+
+<!-- three.js global build (works via file://) -->
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
+<script src="kke-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var K = window.KKE, THREE = K.THREE;
+  if (!K) { document.getElementById('loadingScreen').innerHTML = '<div class="loading-title">ERROR</div><div class="loading-sub">kke-core.js failed to load</div>'; return; }
+
+  /* ---- Read match selection ---- */
+  var match = K.readMatch();
+  if (!match) {
+    document.getElementById('loadingScreen').innerHTML = '<div class="loading-title">NO MATCH</div><div class="loading-sub" style="margin-top:12px;"><a href="index.html" style="color:var(--accent);">Go to menu</a> to start a match</div>';
+    return;
+  }
+  /* The selection was JSON-stringified in index.html, which drops Three textures.
+     Re-resolve each fighter back to a full config: preset wrestlers by name,
+     custom wrestlers from the saved roster. Falls back to a sensible default. */
+  function resolveConfig(sel) {
+    if (!sel) return K.presetWrestlers[0];
+    // preset by name (textures + themeUrl live on the preset)
+    for (var i = 0; i < K.presetWrestlers.length; i++) {
+      if (K.presetWrestlers[i].name === sel.name) return K.presetWrestlers[i];
+    }
+    // custom wrestler from save
+    K.refreshCustomWrestlers();
+    for (var j = 0; j < K.customWrestlers.length; j++) {
+      if (K.customWrestlers[j].name === sel.name) return K.customWrestlers[j];
+    }
+    // last resort: a plain solid-color config derived from the (now-textureless) sel
+    var cfg = JSON.parse(JSON.stringify(sel));
+    if (cfg.colors && cfg.colors.trunks === '__TEX__') cfg.colors.trunks = 0xcc2222;
+    return cfg;
+  }
+  var p1 = resolveConfig(match.p1);
+  var p2 = resolveConfig(match.p2);
+  // stash back onto match for downstream reads (config, themeUrl)
+  match.p1 = p1; match.p2 = p2;
+  var saveState = K.loadSave();
+  var entrancesEnabled = saveState.entrancesEnabled !== undefined ? saveState.entrancesEnabled : true;
+  var crowdMuted = saveState.crowdNoise === false;
+  var currentMatchType = match.matchType || 'standard';
+
+  /* ---- Scene / camera / renderer ---- */
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x08080f);
+  scene.fog = new THREE.Fog(0x08080f, 30, 60);
+  var camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 100);
+  camera.position.set(0, 9, 15);
+  var renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer.domElement);
+
+  var controls = new THREE.OrbitControls(camera, document.body);
+  controls.target.set(0, 1.4, 0);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.minDistance = 4; controls.maxDistance = 35;
+  controls.minPolarAngle = 0.15; controls.maxPolarAngle = Math.PI * 0.48;
+  controls.enabled = false; controls.update();
+
+  var defaultAmbient = new THREE.AmbientLight(0x404060, 0.55);
+  var defaultKeyColor = 0xfff0e0, defaultSpotColor = 0xffe0c0;
+  scene.add(defaultAmbient);
+  var keyLight = new THREE.DirectionalLight(defaultKeyColor, 1.1);
+  keyLight.position.set(8, 16, 6); keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(2048, 2048);
+  keyLight.shadow.camera.left = -20; keyLight.shadow.camera.right = 20;
+  keyLight.shadow.camera.top = 20; keyLight.shadow.camera.bottom = -20;
+  keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 50; keyLight.shadow.bias = -0.0005;
+  scene.add(keyLight);
+  var spot = new THREE.SpotLight(defaultSpotColor, 2.5, 40, Math.PI / 6, 0.45, 1.2);
+  spot.position.set(0, 22, 0); spot.target.position.set(0, 0, 0); scene.add(spot, spot.target);
+  var rimL = new THREE.PointLight(0xff4466, 1.2, 25); rimL.position.set(-15, 4, 0); scene.add(rimL);
+  var rimR = new THREE.PointLight(0x44aaff, 1.2, 25); rimR.position.set(15, 4, 0); scene.add(rimR);
+  var entranceSpot = new THREE.SpotLight(0xffffff, 6, 30, Math.PI / 7, 0.4, 1.5);
+  entranceSpot.visible = false; scene.add(entranceSpot, entranceSpot.target);
+
+  /* ---- Arena ---- */
+  scene.add(K.buildRing());
+  scene.add(K.buildBarricades());
+  scene.add(K.buildEntranceArea());
+  var crowdSprites = [];
+  K.buildCrowd(scene, crowdSprites);
+
+  var cornerZones = [
+    { x: K.RING_HALF + 0.5, z: K.RING_HALF + 0.5 }, { x: -(K.RING_HALF + 0.5), z: K.RING_HALF + 0.5 },
+    { x: -(K.RING_HALF + 0.5), z: -(K.RING_HALF + 0.5) }, { x: K.RING_HALF + 0.5, z: -(K.RING_HALF + 0.5) }
+  ];
+
+  /* ---- Crowd audio (web audio noise) ---- */
+  var audioCtx = null, crowdExcitement = 0;
+  function initAudio() { if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } }
+  function playCrowdNoise(intensity) { if (crowdMuted || !audioCtx || isPaused) return; var ctx = audioCtx, now = ctx.currentTime; var duration = 0.4 + intensity * 1.0; var buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate); var data = buf.getChannelData(0); for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1; var src = ctx.createBufferSource(); src.buffer = buf; var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500 + intensity * 600; bp.Q.value = 0.6; var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800 + intensity * 800; var gain = ctx.createGain(); gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(0.04 + intensity * 0.18, now + 0.06); gain.gain.exponentialRampToValueAtTime(0.001, now + duration); src.connect(bp); bp.connect(lp); lp.connect(gain); gain.connect(ctx.destination); src.start(now); src.stop(now + duration); }
+  function crowdEvent(intensity) { crowdExcitement = Math.min(1, crowdExcitement + intensity * 0.35); playCrowdNoise(intensity); }
+  window.addEventListener('pointerdown', initAudio, { once: true });
+  window.addEventListener('keydown', initAudio, { once: true });
+  K.unlockAudio();
+
+  /* ---- Entrance theme audio ---- */
+  var currentTheme = null;
+  function playEntranceTheme(config) {
+    stopEntranceTheme();
+    if (!config || !config.themeUrl) return;
+    try {
+      var a = new Audio(config.themeUrl);
+      a.loop = true;   // LOOP throughout the entrance
+      a.volume = 0.85;
+      a.play().catch(function () {});
+      currentTheme = a;
+    } catch (e) {}
+  }
+  function stopEntranceTheme() { if (currentTheme) { try { currentTheme.pause(); currentTheme.currentTime = 0; } catch (e) {} currentTheme = null; } }
+
+  /* ---- Wrestlers & fighters ---- */
+  var wrestler1 = K.createWrestler(p1), wrestler2 = K.createWrestler(p2);
+  var STAND_Y = wrestler1.root.position.y;
+  wrestler1.root.position.set(K.COMBAT_START_P1.x, STAND_Y, K.COMBAT_START_P1.z);
+  wrestler2.root.position.set(K.COMBAT_START_P2.x, STAND_Y, K.COMBAT_START_P2.z);
+  wrestler1.root.rotation.y = K.COMBAT_START_P1.facing;
+  wrestler2.root.rotation.y = K.COMBAT_START_P2.facing;
+  wrestler1.root.visible = false; wrestler2.root.visible = false;
+  scene.add(wrestler1.root); scene.add(wrestler2.root);
+
+  function makeIndicator(color) { var g = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 32), new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.5, side: THREE.DoubleSide })); g.rotation.x = -Math.PI / 2; g.position.y = K.RING_FLOOR_Y + 0.02; scene.add(g); return g; }
+  var indicator1 = makeIndicator(0xff4466), indicator2 = makeIndicator(0x44aaff);
+
+  /* ---- Weapons ---- */
+  var weapons = [];
+  var tableRespawnTimer = 0;
+  function createWeapon(type, x, z) {
+    var w = { type: type, state: 'idle', heldBy: null, hitCount: 0, broken: false, mesh: null, damage: type === 'chair' ? 20 : type === 'kendo' ? 18 : 25, lastGroundPos: new THREE.Vector3(x, 0, z) };
+    if (type === 'chair') w.mesh = K.createChairMesh();
+    else if (type === 'table') w.mesh = K.createTableMesh();
+    else if (type === 'kendo') { w.mesh = K.createKendoMesh(); w.mesh.rotation.z = Math.PI / 2; }
+    w.mesh.position.set(x, w.mesh.userData.baseY, z);
+    w.mesh.castShadow = true;
+    scene.add(w.mesh);
+    weapons.push(w);
+    return w;
+  }
+  function findNearbyWeapon(pos, range) {
+    // Prefer hand weapons over tables so a kendo on a table is grabbable.
+    var best = null, bestD = Infinity;
+    for (var i = 0; i < weapons.length; i++) {
+      var w = weapons[i];
+      if (w.state !== 'idle' || w.broken) continue;
+      var d = Math.hypot(pos.x - w.mesh.position.x, pos.z - w.mesh.position.z);
+      if (d >= range) continue;
+      if (best === null) { best = w; bestD = d; continue; }
+      var wHand = w.type !== 'table', bHand = best.type !== 'table';
+      if (wHand && !bHand) { best = w; bestD = d; }
+      else if (wHand === bHand && d < bestD) { best = w; bestD = d; }
+    }
+    return best;
+  }
+  function findNearbyTable(pos, range) { for (var i = 0; i < weapons.length; i++) { var w = weapons[i]; if (w.type === 'table' && !w.broken && w.state === 'idle') { var d = Math.hypot(pos.x - w.mesh.position.x, pos.z - w.mesh.position.z); if (d < range) return w; } } return null; }
+  function pickUpWeapon(w, f) { if (w.broken || w.state !== 'idle') return; w.state = 'held'; w.heldBy = f; scene.remove(w.mesh); if (w.type === 'table') { f.rig.torsoPivot.add(w.mesh); w.mesh.position.set(0, 1.5, 0); w.mesh.rotation.set(0, 0, 0); } else if (w.type === 'chair') { f.rig.armR.endPivot.add(w.mesh); w.mesh.position.set(0, -0.5, 0.5); w.mesh.rotation.set(Math.PI / 4, 0, 0); } else if (w.type === 'kendo') { f.rig.armR.endPivot.add(w.mesh); w.mesh.position.set(0, -0.5, 0.5); w.mesh.rotation.set(Math.PI / 2, 0, 0); } }
+  function discardWeapon(w) { if (!w.heldBy) return; var wp = new THREE.Vector3(); w.mesh.getWorldPosition(wp); if (w.type === 'table') w.heldBy.rig.torsoPivot.remove(w.mesh); else w.heldBy.rig.armR.endPivot.remove(w.mesh); scene.add(w.mesh); w.mesh.position.copy(wp); w.mesh.position.y = w.mesh.userData.baseY; w.mesh.rotation.set(0, Math.random() * Math.PI, w.type === 'kendo' ? Math.PI / 2 : 0); w.lastGroundPos.copy(w.mesh.position); w.state = 'idle'; w.heldBy = null; }
+  function breakTable(w) { if (w.type !== 'table' || w.broken) return; w.broken = true; if (w.heldBy) discardWeapon(w); var pos = w.mesh.position.clone(); scene.remove(w.mesh); w.mesh = K.createBrokenTableMesh(); w.mesh.position.copy(pos); w.mesh.position.y = w.mesh.userData.baseY; scene.add(w.mesh); w.lastGroundPos.copy(pos); if (currentMatchType === 'table') tableRespawnTimer = K.TABLE_RESPAWN_DELAY; }
+  function autoDiscardWeapon(f) { if (f.holdingWeapon) { discardWeapon(f.holdingWeapon); f.holdingWeapon = null; } }
+  function getActiveTableCount() { var n = 0; for (var i = 0; i < weapons.length; i++) if (weapons[i].type === 'table' && !weapons[i].broken) n++; return n; }
+  function resetArena() { for (var i = 0; i < weapons.length; i++) { var w = weapons[i]; if (w.mesh.parent) w.mesh.parent.remove(w.mesh); scene.remove(w.mesh); } weapons.length = 0; tableRespawnTimer = 0; if (fighter1) fighter1.holdingWeapon = null; if (fighter2) fighter2.holdingWeapon = null; }
+
+  /* ---- Fighter objects ---- */
+  function createFighter(rig, ctrl, name, isP1, config) {
+    return { rig: rig, controller: ctrl, name: name, isP1: isP1, config: config, isAI: false, aiInput: null, standY: STAND_Y, opponent: null, attacker: null, state: 'idle', prevState: 'idle', stateTimer: 0, health: 100, momentum: 0, immuneTimer: 0, finisherReady: false, punchHasHit: false, reversalAttempted: false, hitstunDuration: 0, knockback: new THREE.Vector3(), poseTime: 0, punchHits: 0, knockdowns: 0, pendingKnockdown: false, climbCorner: null, climbStartY: 0, diveStartPos: new THREE.Vector3(), diveTargetPos: new THREE.Vector3(), diveArcHeight: 2.0, pinTimer: 0, pinMeter: 0.5, faintedDuration: 0, faintedByPin: false, holdingWeapon: null, ropeStartPos: new THREE.Vector3(), ropeEndPos: new THREE.Vector3(), ropeIsJump: false, enterStartPos: new THREE.Vector3(), enterEndPos: new THREE.Vector3(), _camera: camera };
+  }
+  var fighter1 = createFighter(wrestler1, null, p1.name, true, p1);
+  var fighter2 = createFighter(wrestler2, null, p2.name, false, p2);
+  fighter1.opponent = fighter2; fighter2.opponent = fighter1;
+  var fighters = [fighter1, fighter2];
+
+  var noWeaponStates = ['climbing', 'diving', 'grappling', 'grappled', 'pinning', 'pinned', 'fainted', 'hitstun', 'missedDive', 'entering', 'climbingRopes'];
+  function setState(f, ns) { f.prevState = f.state; f.state = ns; f.stateTimer = 0; if (ns === 'punching') f.punchHasHit = false; if (ns === 'grappled') f.reversalAttempted = false; if (ns === 'downed') f.poseTime = 0; if (ns === 'pinned') f.pinMeter = 0.5; if (ns === 'pinning') { f.pinTimer = 0; f.pinMeter = 0.5; } if (noWeaponStates.indexOf(ns) >= 0 && f.holdingWeapon) autoDiscardWeapon(f); }
+
+  function spawnHitEffect(pos) { var m = new THREE.MeshBasicMaterial({ color: 0xffee44, transparent: true }); var mesh = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 12), m); mesh.position.copy(pos); scene.add(mesh); var t0 = performance.now(); (function u() { var t = (performance.now() - t0) / 350; if (t >= 1) { scene.remove(mesh); m.dispose(); mesh.geometry.dispose(); return; } mesh.scale.setScalar(1 + t * 3.5); m.opacity = 1 - t; requestAnimationFrame(u); })(); }
+  var cameraShake = 0;
+  function flashMessage(text, color) { var el = document.getElementById('flash'); el.textContent = text; el.style.color = color; el.style.opacity = '1'; clearTimeout(flashMessage._t); flashMessage._t = setTimeout(function () { el.style.opacity = '0'; }, 900); }
+  function showWinner(name, color) { var el = document.getElementById('winner'); el.textContent = name + ' WINS!'; el.style.color = color; el.style.opacity = '1'; }
+  function hideWinner() { document.getElementById('winner').style.opacity = '0'; }
+  function hidePinUI() { document.getElementById('pinUI').style.display = 'none'; }
+  function showPinUI() { document.getElementById('pinUI').style.display = 'block'; }
+  function nearestCorner(pos) { var best = null, bd = Infinity; for (var i = 0; i < cornerZones.length; i++) { var c = cornerZones[i]; var d = Math.hypot(pos.x - c.x, pos.z - c.z); if (d < bd) { bd = d; best = c; } } return { corner: best, dist: bd }; }
+  function clampToRing(pos) { pos.x = Math.max(-K.RING_HALF, Math.min(K.RING_HALF, pos.x)); pos.z = Math.max(-K.RING_HALF, Math.min(K.RING_HALF, pos.z)); }
+  function getNearestRope(pos) { var x = pos.x, z = pos.z; var margin = 1.0; var nearest = null, minDist = K.ROPE_INTERACT_DIST; if (Math.abs(x) < K.RING_HALF - margin) { var dz = K.RING_HALF - Math.abs(z); if (dz < minDist) { minDist = dz; nearest = { axis: 'z', sign: z > 0 ? 1 : -1, dist: dz }; } } if (Math.abs(z) < K.RING_HALF - margin) { var dx = K.RING_HALF - Math.abs(x); if (dx < minDist) { minDist = dx; nearest = { axis: 'x', sign: x > 0 ? 1 : -1, dist: dx }; } } return nearest; }
+  function tryRopeInteraction(f, wasMoving) { var pos = f.rig.root.position; var rope = getNearestRope(pos); if (!rope) return false; var isInside = Math.abs(pos.x) <= K.RING_HALF && Math.abs(pos.z) <= K.RING_HALF; var endX = pos.x, endZ = pos.z; if (rope.axis === 'x') { endX = isInside ? (K.RING_HALF + 1.5) * rope.sign : (K.RING_HALF - 1.5) * rope.sign; } else { endZ = isInside ? (K.RING_HALF + 1.5) * rope.sign : (K.RING_HALF - 1.5) * rope.sign; } f.ropeStartPos.copy(pos); f.ropeEndPos.set(endX, f.standY, endZ); f.ropeIsJump = wasMoving; var dir = new THREE.Vector3(endX - pos.x, 0, endZ - pos.z); if (dir.lengthSq() > 1e-4) f.controller.facing = Math.atan2(dir.x, dir.z); setState(f, 'climbingRopes'); return true; }
+
+  function getShoulderWorld(f, isL) { var v = new THREE.Vector3(); (isL ? f.rig.armL : f.rig.armR).rootPivot.getWorldPosition(v); return v; }
+  function takeDamage(f, amt, fromPos, hsDur, bypass, kd) {
+    hsDur = hsDur == null ? K.HITSTUN_DURATION : hsDur; bypass = !!bypass; kd = !!kd;
+    if (f.immuneTimer > 0 && !bypass) return false;
+    if (f.state === 'fainted') return false;
+    f.health = Math.max(0, f.health - amt);
+    var dir = new THREE.Vector3().subVectors(f.rig.root.position, fromPos); dir.y = 0;
+    if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1); dir.normalize();
+    f.knockback.copy(dir).multiplyScalar(bypass ? 14 : (kd ? 12 : 8));
+    if (f.health <= 0) { f.health = 0; setState(f, 'fainted'); f.faintedDuration = K.FAINT_DURATION + Math.random(); f.faintedByPin = false; spawnHitEffect(f.rig.root.position.clone().add(new THREE.Vector3(0, 1, 0))); return true; }
+    f.pendingKnockdown = kd || amt >= currentKnockdownThreshold;
+    f.immuneTimer = hsDur; f.hitstunDuration = hsDur;
+    if (f.attacker && f.attacker.state === 'grappling') { setState(f.attacker, 'idle'); K.resetLimb(f.attacker.rig.armL); K.resetLimb(f.attacker.rig.armR); f.attacker = null; }
+    if (f.state === 'pinning' || f.state === 'pinned') { if (f.state === 'pinning') setState(f.opponent, 'downed'); else setState(f, 'downed'); hidePinUI(); }
+    setState(f, 'hitstun'); spawnHitEffect(f.rig.root.position.clone().add(new THREE.Vector3(0, 1, 0))); return true;
+  }
+
+  var currentKnockdownThreshold = K.KNOCKDOWN_DAMAGE_THRESHOLD, currentFaintDuration = K.FAINT_DURATION;
+
+  function updateFighter(f, dt) {
+    f.poseTime += dt; f.stateTimer += dt; f.immuneTimer = Math.max(0, f.immuneTimer - dt);
+    var input = f.controller.input, opp = f.opponent;
+    if (f.knockback.lengthSq() > 0.01) { var wasInside = Math.abs(f.rig.root.position.x) <= K.RING_HALF && Math.abs(f.rig.root.position.z) <= K.RING_HALF; f.rig.root.position.addScaledVector(f.knockback, dt); f.knockback.multiplyScalar(Math.pow(0.005, dt)); if (wasInside) clampToRing(f.rig.root.position); } else f.knockback.set(0, 0, 0);
+    var P = K, R = K;
+    switch (f.state) {
+      case 'idle': {
+        var r = f.controller.update(dt, camera); clampToRing(f.rig.root.position);
+        if (f.holdingWeapon && f.holdingWeapon.type === 'table') K.poseHoldingTable(f.rig, f.poseTime);
+        else if (r.moving) { setState(f, 'walking'); } else K.poseIdle(f.rig, f.poseTime);
+        if (input.punch && !(f.holdingWeapon && f.holdingWeapon.type === 'table')) setState(f, 'punching');
+        else if (input.punch && f.holdingWeapon && f.holdingWeapon.type === 'table') { autoDiscardWeapon(f); flashMessage('TABLE DROPPED!', '#ffee44'); }
+        else if (input.grapple) {
+          var dist = f.rig.root.position.distanceTo(opp.rig.root.position);
+          var canPin = currentMatchType !== 'table';
+          if (canPin && (opp.state === 'downed' || opp.state === 'fainted') && dist < K.GRAPPLE_RANGE * 1.3) { setState(f, 'pinning'); setState(opp, 'pinned'); opp.attacker = f; showPinUI(); crowdEvent(0.6); flashMessage('PIN ATTEMPT!', '#ffee44'); }
+          else if (dist < K.GRAPPLE_RANGE && noWeaponStates.indexOf(opp.state) < 0 && opp.state !== 'outside' && opp.state !== 'downed' && opp.state !== 'fainted') { setState(f, 'grappling'); setState(opp, 'grappled'); opp.attacker = f; }
+        } else if (f.finisherReady && input.finisher) { var d2 = f.rig.root.position.distanceTo(opp.rig.root.position); if (d2 < K.GRAPPLE_RANGE * 1.4) { takeDamage(opp, K.FINISHER_DAMAGE, f.rig.root.position, 1.1, true, true); f.momentum = 0; f.finisherReady = false; cameraShake = 0.6; crowdEvent(0.9); flashMessage(f.name + ' FINISHER!', '#ff44aa'); } }
+        else if (justPressed(input.interactCode)) {
+          if (f.holdingWeapon) autoDiscardWeapon(f);
+          else { var nw = findNearbyWeapon(f.rig.root.position, K.WEAPON_PICKUP_RANGE); if (nw) { pickUpWeapon(nw, f); f.holdingWeapon = nw; flashMessage(f.name + ' PICKS UP ' + nw.type.toUpperCase() + '!', '#ffee44'); } else { if (!tryRopeInteraction(f, r.moving)) { var nc = nearestCorner(f.rig.root.position); if (nc.dist < K.CORNER_INTERACT_RADIUS) { f.climbCorner = nc.corner; f.climbStartY = f.rig.root.position.y; setState(f, 'climbing'); crowdEvent(0.3); } } } }
+        }
+        f.momentum = Math.max(0, f.momentum - 3 * dt); break;
+      }
+      case 'walking': {
+        var r2 = f.controller.update(dt, camera); clampToRing(f.rig.root.position);
+        if (f.holdingWeapon && f.holdingWeapon.type === 'table') K.poseHoldingTable(f.rig, f.poseTime);
+        else if (!r2.moving) { setState(f, 'idle'); K.poseIdle(f.rig, f.poseTime); } else K.poseWalk(f.rig, f.poseTime, r2.sprint ? 1.3 : 1.0);
+        if (input.punch && !(f.holdingWeapon && f.holdingWeapon.type === 'table')) setState(f, 'punching');
+        else if (input.grapple) {
+          var dist3 = f.rig.root.position.distanceTo(opp.rig.root.position);
+          var canPin3 = currentMatchType !== 'table';
+          if (canPin3 && (opp.state === 'downed' || opp.state === 'fainted') && dist3 < K.GRAPPLE_RANGE * 1.3) { setState(f, 'pinning'); setState(opp, 'pinned'); opp.attacker = f; showPinUI(); crowdEvent(0.6); flashMessage('PIN ATTEMPT!', '#ffee44'); }
+          else if (dist3 < K.GRAPPLE_RANGE && noWeaponStates.indexOf(opp.state) < 0 && opp.state !== 'outside' && opp.state !== 'downed' && opp.state !== 'fainted') { setState(f, 'grappling'); setState(opp, 'grappled'); opp.attacker = f; }
+        }
+        else if (justPressed(input.interactCode)) {
+          if (f.holdingWeapon) autoDiscardWeapon(f);
+          else { var nw2 = findNearbyWeapon(f.rig.root.position, K.WEAPON_PICKUP_RANGE); if (nw2) { pickUpWeapon(nw2, f); f.holdingWeapon = nw2; flashMessage(f.name + ' PICKS UP ' + nw2.type.toUpperCase() + '!', '#ffee44'); } else { if (!tryRopeInteraction(f, r2.moving)) { var nc2 = nearestCorner(f.rig.root.position); if (nc2.dist < K.CORNER_INTERACT_RADIUS) { f.climbCorner = nc2.corner; f.climbStartY = f.rig.root.position.y; setState(f, 'climbing'); crowdEvent(0.3); } } } }
+        }
+        f.momentum = Math.max(0, f.momentum - 2 * dt); break;
+      }
+      case 'punching': {
+        var progress = f.stateTimer / K.PUNCH_DURATION;
+        if (progress >= 1) { setState(f, 'idle'); K.resetLimb(f.rig.armR); K.resetLimb(f.rig.armL); break; }
+        var pa = f.rig.armR;
+        var sp = new THREE.Vector3(); pa.rootPivot.getWorldPosition(sp);
+        var fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(f.rig.root.quaternion);
+        var right = new THREE.Vector3(1, 0, 0).applyQuaternion(f.rig.root.quaternion);
+        var so = fwd.clone().multiplyScalar(-0.4).add(new THREE.Vector3(0, 0.2, 0)).add(right.clone().multiplyScalar(0.35));
+        var eo = fwd.clone().multiplyScalar(1.55).add(new THREE.Vector3(0, 0.25, 0)).add(right.clone().multiplyScalar(0.35));
+        var ease = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+        var target = sp.clone().add(so.lerp(eo, ease));
+        K.solveTwoBoneIK(pa, target, +1);
+        K.poseStance(f.rig, f.poseTime);
+        var toOpp = new THREE.Vector3().subVectors(opp.rig.root.position, f.rig.root.position); toOpp.y = 0;
+        if (toOpp.lengthSq() > 1e-4) { var ta = Math.atan2(toOpp.x, toOpp.z); f.controller.facing = K.lerpAngle(f.controller.facing, ta, 0.18); f.rig.root.rotation.y = f.controller.facing; }
+        if (!f.punchHasHit && progress >= 0.5) {
+          f.punchHasHit = true;
+          var fp = new THREE.Vector3(); pa.endPivot.getWorldPosition(fp);
+          var oc = opp.rig.root.position.clone().add(new THREE.Vector3(0, 1.1, 0));
+          if (fp.distanceTo(oc) < K.PUNCH_RANGE && noWeaponStates.indexOf(opp.state) < 0 && opp.state !== 'fainted') {
+            var nt = findNearbyTable(opp.rig.root.position, K.TABLE_SLAM_RANGE);
+            if (nt && !f.holdingWeapon) {
+              nt.hitCount++;
+              opp.rig.root.position.set(nt.mesh.position.x, nt.mesh.position.y + 0.3, nt.mesh.position.z);
+              opp.knockback.set(0, 0, 0);
+              takeDamage(opp, 10, f.rig.root.position, 0.1, false, false);
+              setState(opp, 'downed'); opp.stateTimer = -1.0;
+              cameraShake = 0.5; crowdEvent(0.7); flashMessage(f.name + ' SLAMS ' + opp.name + ' ON TABLE!', '#ff44aa');
+              if (nt.hitCount >= 8) { breakTable(nt); opp.rig.root.position.y = f.standY; flashMessage('TABLE BROKEN!', '#ff44aa'); crowdEvent(1.0); if (currentMatchType === 'table') triggerWin(f, 'TABLE BREAK!'); }
+            }
+            else { var dmg = f.holdingWeapon ? f.holdingWeapon.damage : K.PUNCH_DAMAGE; if (takeDamage(opp, dmg, f.rig.root.position)) { f.momentum = Math.min(100, f.momentum + 16); f.punchHits++; cameraShake = f.holdingWeapon ? 0.4 : 0.25; crowdEvent(f.holdingWeapon ? 0.5 : 0.3); flashMessage(f.holdingWeapon ? f.name + ' WEAPON HIT!' : f.name + ' HITS!', '#ff8855'); } }
+          }
+        }
+        break;
+      }
+      case 'grappling': {
+        K.solveTwoBoneIK(f.rig.armL, getShoulderWorld(opp, true), +1); K.solveTwoBoneIK(f.rig.armR, getShoulderWorld(opp, false), +1);
+        var to = new THREE.Vector3().subVectors(opp.rig.root.position, f.rig.root.position); to.y = 0;
+        if (to.length() > K.GRAPPLE_RANGE * 0.75) { to.normalize(); f.rig.root.position.addScaledVector(to, 1.8 * dt); clampToRing(f.rig.root.position); }
+        if (to.lengthSq() > 1e-4) { var ta2 = Math.atan2(to.x, to.z); f.controller.facing = K.lerpAngle(f.controller.facing, ta2, 0.2); f.rig.root.rotation.y = f.controller.facing; }
+        f.rig.torsoPivot.rotation.x = 0.18; f.rig.torsoPivot.position.y = 0.05; f.rig.legL.rootPivot.rotation.set(0.2, 0, 0.18); f.rig.legL.midPivot.rotation.set(0.5, 0, 0); f.rig.legR.rootPivot.rotation.set(0.2, 0, -0.18); f.rig.legR.midPivot.rotation.set(0.5, 0, 0);
+        if (f.stateTimer > K.GRAPPLE_HOLD_TIME) {
+          var myM = f.momentum + 8, oppM = opp.momentum + 8;
+          if (Math.random() < myM / (myM + oppM)) { takeDamage(opp, 20, f.rig.root.position, K.HITSTUN_DURATION, false, true); f.momentum = Math.min(100, f.momentum + 12); cameraShake = 0.35; crowdEvent(0.6); flashMessage(f.name + ' THROWS!', '#ff8844'); }
+          else { takeDamage(f, 12, opp.rig.root.position); opp.momentum = Math.min(100, opp.momentum + 8); crowdEvent(0.3); flashMessage(opp.name + ' BREAKS FREE!', '#88aaff'); }
+          setState(f, 'idle'); K.resetLimb(f.rig.armL); K.resetLimb(f.rig.armR);
+        }
+        break;
+      }
+      case 'grappled': {
+        var atk = f.attacker;
+        if (!atk || atk.state !== 'grappling') { setState(f, 'idle'); K.resetLimb(f.rig.armL); K.resetLimb(f.rig.armR); break; }
+        K.solveTwoBoneIK(f.rig.armL, getShoulderWorld(atk, true), +1); K.solveTwoBoneIK(f.rig.armR, getShoulderWorld(atk, false), +1);
+        var ta3 = new THREE.Vector3().subVectors(atk.rig.root.position, f.rig.root.position); ta3.y = 0;
+        if (ta3.lengthSq() > 1e-4) { var a3 = Math.atan2(ta3.x, ta3.z); f.controller.facing = K.lerpAngle(f.controller.facing, a3, 0.2); f.rig.root.rotation.y = f.controller.facing; }
+        f.rig.torsoPivot.rotation.x = 0.18; f.rig.torsoPivot.position.y = 0.05; f.rig.legL.rootPivot.rotation.set(0.2, 0, 0.18); f.rig.legL.midPivot.rotation.set(0.5, 0, 0); f.rig.legR.rootPivot.rotation.set(0.2, 0, -0.18); f.rig.legR.midPivot.rotation.set(0.5, 0, 0);
+        if (f.stateTimer > 0.05 && f.stateTimer < K.REVERSAL_WINDOW && justPressed(input.grappleCode) && !f.reversalAttempted) {
+          f.reversalAttempted = true; setState(f, 'grappling'); setState(atk, 'grappled'); atk.attacker = f; f.attacker = null;
+          f.momentum = Math.min(100, f.momentum + 28); cameraShake = 0.3; crowdEvent(0.7); flashMessage(f.name + ' REVERSAL!', '#ffee44');
+        }
+        break;
+      }
+      case 'hitstun': { K.poseHitstun(f.rig, f.stateTimer); if (f.stateTimer >= f.hitstunDuration) { if (f.pendingKnockdown) { f.pendingKnockdown = false; setState(f, 'downed'); f.opponent.knockdowns++; crowdEvent(0.7); cameraShake = 0.3; } else setState(f, 'idle'); } break; }
+      case 'downed': { K.poseDowned(f.rig, f.stateTimer); if (f.stateTimer >= K.DOWNED_DURATION) { f.rig.torsoPivot.rotation.x = 0; f.rig.torsoPivot.position.y = 0.1; setState(f, 'idle'); } break; }
+      case 'pinning': {
+        K.posePinning(f.rig, f.stateTimer);
+        var to4 = new THREE.Vector3().subVectors(opp.rig.root.position, f.rig.root.position); to4.y = 0;
+        if (to4.length() > 1.0) { to4.normalize(); f.rig.root.position.addScaledVector(to4, 3.0 * dt); clampToRing(f.rig.root.position); }
+        if (to4.lengthSq() > 1e-4) { var a4 = Math.atan2(to4.x, to4.z); f.controller.facing = K.lerpAngle(f.controller.facing, a4, 0.2); f.rig.root.rotation.y = f.controller.facing; }
+        f.pinTimer += dt;
+        if (justPressed(input.punchCode)) f.pinMeter = Math.min(1, f.pinMeter + 0.15);
+        f.pinMeter = Math.max(0, f.pinMeter - dt * 0.1);
+        if (f.pinTimer >= K.PIN_DURATION) {
+          if (f.pinMeter >= opp.pinMeter) {
+            if (currentMatchType === 'table') { setState(opp, 'downed'); setState(f, 'idle'); flashMessage(opp.name + ' KICKS OUT!', '#44ff44'); hidePinUI(); }
+            else { setState(opp, 'fainted'); opp.faintedDuration = 999; opp.faintedByPin = true; setState(f, 'idle'); triggerWin(f, 'PIN!'); }
+          } else { setState(f, 'idle'); setState(opp, 'idle'); var pd = new THREE.Vector3().subVectors(f.rig.root.position, opp.rig.root.position).normalize(); f.rig.root.position.addScaledVector(pd, 1.5); clampToRing(f.rig.root.position); flashMessage(opp.name + ' KICKS OUT!', '#44ff44'); hidePinUI(); }
+        }
+        break;
+      }
+      case 'pinned': {
+        if (justPressed(input.punchCode)) f.pinMeter = Math.min(1, f.pinMeter + 0.15);
+        f.pinMeter = Math.max(0, f.pinMeter - dt * 0.1);
+        K.posePinned(f.rig, f.stateTimer, Math.min(1, f.pinMeter));
+        if (f.attacker) { var ta5 = new THREE.Vector3().subVectors(f.attacker.rig.root.position, f.rig.root.position); ta5.y = 0; if (ta5.lengthSq() > 1e-4) { var a5 = Math.atan2(ta5.x, ta5.z); f.controller.facing = K.lerpAngle(f.controller.facing, a5, 0.2); f.rig.root.rotation.y = f.controller.facing; } }
+        break;
+      }
+      case 'fainted': { K.poseFainted(f.rig, f.stateTimer); if (f.faintedByPin) break; if (f.stateTimer >= f.faintedDuration) { f.health = 30; f.faintedByPin = false; setState(f, 'idle'); flashMessage(f.name + ' RECOVERED!', '#44ff44'); } break; }
+      case 'climbing': {
+        var progress2 = Math.min(1, f.stateTimer / K.CORNER_CLIMB_DURATION);
+        f.rig.root.position.x = f.climbCorner.x; f.rig.root.position.z = f.climbCorner.z;
+        var perchY = f.standY + K.POST_HEIGHT;
+        f.rig.root.position.y = f.climbStartY + (perchY - f.climbStartY) * progress2;
+        if (progress2 >= 1) K.posePerched(f.rig, f.poseTime); else K.poseClimbing(f.rig, f.poseTime, progress2);
+        var tc = new THREE.Vector3(-f.climbCorner.x, 0, -f.climbCorner.z).normalize();
+        f.controller.facing = K.lerpAngle(f.controller.facing, Math.atan2(tc.x, tc.z), 0.15); f.rig.root.rotation.y = f.controller.facing;
+        if (progress2 >= 1) {
+          if (input.punch || input.grapple) { f.diveStartPos = f.rig.root.position.clone(); f.diveTargetPos = opp.rig.root.position.clone(); f.diveTargetPos.x = Math.max(-K.RING_HALF + 0.5, Math.min(K.RING_HALF - 0.5, f.diveTargetPos.x)); f.diveTargetPos.z = Math.max(-K.RING_HALF + 0.5, Math.min(K.RING_HALF - 0.5, f.diveTargetPos.z)); f.diveTargetPos.y = f.standY; setState(f, 'diving'); crowdEvent(0.4); }
+          else if (justPressed(input.interactCode)) { f.rig.root.position.x = f.climbCorner.x * 0.82; f.rig.root.position.z = f.climbCorner.z * 0.82; f.rig.root.position.y = f.standY; setState(f, 'idle'); }
+        }
+        break;
+      }
+      case 'climbingRopes': {
+        var dur = f.ropeIsJump ? K.ROPE_JUMP_DURATION : K.ROPE_CLIMB_DURATION;
+        var prog3 = Math.min(1, f.stateTimer / dur);
+        f.rig.root.position.x = f.ropeStartPos.x + (f.ropeEndPos.x - f.ropeStartPos.x) * prog3;
+        f.rig.root.position.z = f.ropeStartPos.z + (f.ropeEndPos.z - f.ropeStartPos.z) * prog3;
+        var baseY = f.standY;
+        if (f.ropeIsJump) { f.rig.root.position.y = baseY + 1.0 * Math.sin(Math.PI * prog3); K.poseRopeJump(f.rig, f.poseTime, prog3); }
+        else { f.rig.root.position.y = baseY + 0.5 * Math.sin(Math.PI * prog3); K.poseRopeClimb(f.rig, f.poseTime, prog3); }
+        if (prog3 >= 1) { f.rig.root.position.copy(f.ropeEndPos); f.rig.root.position.y = f.standY; var isInside = Math.abs(f.ropeEndPos.x) <= K.RING_HALF && Math.abs(f.ropeEndPos.z) <= K.RING_HALF; if (isInside) setState(f, 'idle'); else setState(f, 'outside'); }
+        break;
+      }
+      case 'diving': {
+        var prog4 = Math.min(1, f.stateTimer / K.DIVE_DURATION);
+        f.rig.root.position.x = f.diveStartPos.x + (f.diveTargetPos.x - f.diveStartPos.x) * prog4;
+        f.rig.root.position.z = f.diveStartPos.z + (f.diveTargetPos.z - f.diveStartPos.z) * prog4;
+        f.rig.root.position.y = f.diveStartPos.y + (f.diveTargetPos.y - f.diveStartPos.y) * prog4 + f.diveArcHeight * 4 * prog4 * (1 - prog4);
+        K.poseDiving(f.rig, f.poseTime, prog4);
+        var ddir = new THREE.Vector3(f.diveTargetPos.x - f.diveStartPos.x, 0, f.diveTargetPos.z - f.diveStartPos.z);
+        if (ddir.lengthSq() > 1e-4) { var ta6 = Math.atan2(ddir.x, ddir.z); f.controller.facing = ta6; f.rig.root.rotation.y = f.controller.facing; }
+        if (prog4 >= 1) {
+          for (var wi = 0; wi < weapons.length; wi++) { var w = weapons[wi]; if (w.type === 'table' && !w.broken && w.state === 'idle') { var wd = Math.hypot(f.rig.root.position.x - w.mesh.position.x, f.rig.root.position.z - w.mesh.position.z); if (wd < K.DIVE_TABLE_CRASH_RANGE) { breakTable(w); cameraShake = 0.8; crowdEvent(1.0); flashMessage('CRASHED THROUGH TABLE!', '#ff44aa'); if (currentMatchType === 'table') triggerWin(f, 'TABLE BREAK!'); break; } } }
+          var dist6 = f.rig.root.position.distanceTo(opp.rig.root.position);
+          if (dist6 < K.DIVE_HIT_RANGE && noWeaponStates.indexOf(opp.state) < 0 && opp.state !== 'fainted') { takeDamage(opp, K.DIVE_DAMAGE, f.diveStartPos, 0.9, false, true); f.punchHits++; f.momentum = Math.min(100, f.momentum + 20); cameraShake = 0.6; crowdEvent(0.9); flashMessage(f.name + ' DIVING ATTACK!', '#ff44aa'); setState(f, 'idle'); }
+          else { setState(f, 'missedDive'); crowdEvent(0.3); cameraShake = 0.2; flashMessage('MISSED!', '#ff8844'); }
+        }
+        break;
+      }
+      case 'missedDive': { K.poseDowned(f.rig, f.stateTimer); if (f.stateTimer >= K.MISSED_DIVE_DURATION) setState(f, 'idle'); break; }
+      case 'outside': {
+        var r3 = f.controller.update(dt, camera); K.poseWalk(f.rig, f.poseTime, 0.4);
+        var p = f.rig.root.position;
+        if (Math.abs(p.x) <= K.RING_HALF && Math.abs(p.z) <= K.RING_HALF) { f.enterStartPos = p.clone(); f.enterEndPos = p.clone(); f.enterEndPos.x = Math.max(-K.RING_HALF + 1.5, Math.min(K.RING_HALF - 1.5, f.enterEndPos.x)); f.enterEndPos.z = Math.max(-K.RING_HALF + 1.5, Math.min(K.RING_HALF - 1.5, f.enterEndPos.z)); f.enterEndPos.y = f.standY; setState(f, 'entering'); }
+        if (justPressed(input.interactCode)) {
+          if (f.holdingWeapon) autoDiscardWeapon(f);
+          else { var nw3 = findNearbyWeapon(f.rig.root.position, K.WEAPON_PICKUP_RANGE); if (nw3) { pickUpWeapon(nw3, f); f.holdingWeapon = nw3; flashMessage(f.name + ' PICKS UP ' + nw3.type.toUpperCase() + '!', '#ffee44'); } else { if (!tryRopeInteraction(f, r3.moving)) { var nx = Math.max(-K.RING_HALF + 0.5, Math.min(K.RING_HALF - 0.5, p.x)); var nz = Math.max(-K.RING_HALF + 0.5, Math.min(K.RING_HALF - 0.5, p.z)); f.enterStartPos = p.clone(); f.enterEndPos = new THREE.Vector3(nx, f.standY, nz); setState(f, 'entering'); } } }
+        }
+        break;
+      }
+      case 'entering': { var pr5 = Math.min(1, f.stateTimer / K.ENTERING_DURATION); f.rig.root.position.x = f.enterStartPos.x + (f.enterEndPos.x - f.enterStartPos.x) * pr5; f.rig.root.position.z = f.enterStartPos.z + (f.enterEndPos.z - f.enterStartPos.z) * pr5; f.rig.root.position.y = f.enterStartPos.y + (f.enterEndPos.y - f.enterStartPos.y) * pr5 + 0.7 * Math.sin(Math.PI * pr5); K.poseEntering(f.rig, f.poseTime, pr5); if (pr5 >= 1) { f.rig.root.position.y = f.standY; setState(f, 'idle'); } break; }
+    }
+    f.finisherReady = f.momentum >= 100;
+    var p2 = f.rig.root.position; p2.x = Math.max(-K.ARENA_LIMIT, Math.min(K.ARENA_LIMIT, p2.x)); p2.z = Math.max(-K.ARENA_LIMIT, Math.min(K.ARENA_LIMIT, p2.z));
+  }
+
+  /* ---- Win / reset ---- */
+  var gameOver = false, resetTimer = null;
+  function triggerWin(winner, reason) {
+    if (gameOver) return; gameOver = true;
+    showWinner(winner.name, winner.isP1 ? '#ff4466' : '#44aaff');
+    cameraShake = 0.8; hidePinUI();
+    if (reason) flashMessage(reason, '#ff44aa');
+    crowdEvent(1.0);
+    playEntranceTheme(winner.config); // winner's theme plays on victory
+    resetTimer = setTimeout(function () {
+      stopEntranceTheme(); gameOver = false; hideWinner(); resetTimer = null;
+      exitToMenu();
+    }, 4500);
+  }
+
+  /* ---- Input (keys) ---- */
+  var keysKeyboard = {}, gp1Keys = {}, gp2Keys = {}, keys = {}, keysPrev = {};
+  function justPressed(code) { return !!keys[code] && !keysPrev[code]; }
+  var defaultKeymaps = { p1: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', punch: 'KeyF', grapple: 'KeyG', finisher: 'KeyR', interact: 'KeyV' }, p2: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', sprint: 'ShiftRight', punch: 'Slash', grapple: 'Period', finisher: 'Comma', interact: 'KeyM' } };
+  // load any rebinds from save
+  var kmSave = null; try { kmSave = JSON.parse(localStorage.getItem('kke_keymaps_v44') || 'null'); } catch (e) {}
+  var keymaps = kmSave ? { p1: Object.assign({}, defaultKeymaps.p1, kmSave.p1 || {}), p2: Object.assign({}, defaultKeymaps.p2, kmSave.p2 || {}) } : { p1: Object.assign({}, defaultKeymaps.p1), p2: Object.assign({}, defaultKeymaps.p2) };
+  function getCodesArray(km) { return [km.up, km.down, km.left, km.right, km.sprint, km.punch, km.grapple, km.finisher, km.interact]; }
+  function buildInputFor(keymapPlayer) {
+    var km = keymapPlayer;
+    return {
+      get forward() { return keys[km.up]; }, get backward() { return keys[km.down]; }, get left() { return keys[km.left]; }, get right() { return keys[km.right]; },
+      get sprint() { return keys[km.sprint]; }, get punch() { return keys[km.punch]; }, get grapple() { return keys[km.grapple]; }, get finisher() { return keys[km.finisher]; }, get interact() { return keys[km.interact]; },
+      get punchCode() { return km.punch; }, get grappleCode() { return km.grapple; }, get finisherCode() { return km.finisher; }, get interactCode() { return km.interact; }
+    };
+  }
+  var inputP1 = buildInputFor(keymaps.p1), inputP2 = buildInputFor(keymaps.p2);
+  var gamepadState = { p1: { connected: false, index: -1 }, p2: { connected: false, index: -1 } };
+  function pollGamepads() { for (var k in gp1Keys) gp1Keys[k] = false; for (var k2 in gp2Keys) gp2Keys[k2] = false; var gps = navigator.getGamepads ? navigator.getGamepads() : []; var conn = []; for (var i = 0; i < gps.length; i++) if (gps[i] && gps[i].connected) conn.push(gps[i]); if (conn.length >= 1) { gamepadState.p1.connected = true; gamepadState.p1.index = conn[0].index; readGamepad(conn[0], gp1Keys, getCodesArray(keymaps.p1)); } else { gamepadState.p1.connected = false; gamepadState.p1.index = -1; } if (conn.length >= 2) { gamepadState.p2.connected = true; gamepadState.p2.index = conn[1].index; readGamepad(conn[1], gp2Keys, getCodesArray(keymaps.p2)); } else { gamepadState.p2.connected = false; gamepadState.p2.index = -1; } }
+  function readGamepad(gp, tk, codes) { var lx = gp.axes[0] || 0, ly = gp.axes[1] || 0; if (lx > K.STICK_DEADZONE) tk[codes[3]] = true; if (lx < -K.STICK_DEADZONE) tk[codes[2]] = true; if (ly > K.STICK_DEADZONE) tk[codes[1]] = true; if (ly < -K.STICK_DEADZONE) tk[codes[0]] = true; if (gp.buttons[12] && gp.buttons[12].pressed) tk[codes[0]] = true; if (gp.buttons[13] && gp.buttons[13].pressed) tk[codes[1]] = true; if (gp.buttons[14] && gp.buttons[14].pressed) tk[codes[2]] = true; if (gp.buttons[15] && gp.buttons[15].pressed) tk[codes[3]] = true; if (gp.buttons[0] && gp.buttons[0].pressed) tk[codes[5]] = true; if (gp.buttons[1] && gp.buttons[1].pressed) tk[codes[6]] = true; if (gp.buttons[2] && gp.buttons[2].pressed) tk[codes[7]] = true; if (gp.buttons[3] && gp.buttons[3].pressed) tk[codes[8]] = true; if ((gp.buttons[4] && gp.buttons[4].pressed) || (gp.buttons[5] && gp.buttons[5].pressed) || (gp.buttons[6] && gp.buttons[6].value > 0.5) || (gp.buttons[7] && gp.buttons[7].value > 0.5)) tk[codes[4]] = true; }
+  function mergeKeys() { var p1c = getCodesArray(keymaps.p1), p2c = getCodesArray(keymaps.p2); for (var i = 0; i < p1c.length; i++) { var c = p1c[i]; var v = !!keysKeyboard[c]; if (gamepadState.p1.connected) v = v || !!gp1Keys[c]; keys[c] = v; } for (var j = 0; j < p2c.length; j++) { var c2 = p2c[j]; var v2 = !!keysKeyboard[c2]; if (gamepadState.p2.connected) v2 = v2 || !!gp2Keys[c2]; keys[c2] = v2; } }
+
+  /* ---- Assign controllers (with AI where needed) ---- */
+  fighter1.isAI = !!match.p1IsAI; fighter2.isAI = !!match.p2IsAI;
+  function assignControllers() {
+    fighter1.opponent = fighter2; fighter2.opponent = fighter1;
+    controller1 = K.createController(wrestler1, fighter1.isAI ? K.createAIInput(fighter1, match.p1Difficulty || 'normal', keys) : inputP1);
+    controller2 = K.createController(wrestler2, fighter2.isAI ? K.createAIInput(fighter2, match.p2Difficulty || 'normal', keys) : inputP2);
+    fighter1.controller = controller1; fighter2.controller = controller2;
+    fighter1.aiInput = fighter1.isAI ? controller1.input : null;
+    fighter2.aiInput = fighter2.isAI ? controller2.input : null;
+  }
+  var controller1, controller2;
+  assignControllers();
+
+  /* ---- Touch controls ---- */
+  var touchState = { isTouch: K.isMobile(), joystick: { x: 0, y: 0, active: false } };
+  var touchActions = { punch: false, grapple: false, sprint: false, finisher: false, interact: false };
+  function setupTouchControls() {
+    var tc = document.getElementById('touchControls'); tc.classList.add('visible');
+    var jb = document.getElementById('joystickBase'), jt = document.getElementById('joystickThumb');
+    var jId = null, br = 55, joystickRect = null;
+    jb.addEventListener('touchstart', function (e) { e.preventDefault(); if (jId !== null) return; jId = e.changedTouches[0].identifier; touchState.joystick.active = true; joystickRect = jb.getBoundingClientRect(); uj(e.changedTouches[0]); }, { passive: false });
+    jb.addEventListener('touchmove', function (e) { e.preventDefault(); for (var i = 0; i < e.changedTouches.length; i++) { if (e.changedTouches[i].identifier === jId) { uj(e.changedTouches[i]); break; } } }, { passive: false });
+    jb.addEventListener('touchend', function (e) { e.preventDefault(); for (var i = 0; i < e.changedTouches.length; i++) { if (e.changedTouches[i].identifier === jId) { jId = null; touchState.joystick.active = false; touchState.joystick.x = 0; touchState.joystick.y = 0; jt.style.transform = 'translate(-50%, -50%)'; break; } } }, { passive: false });
+    function uj(t) { if (!joystickRect) return; var dx = t.clientX - (joystickRect.left + joystickRect.width / 2); var dy = t.clientY - (joystickRect.top + joystickRect.height / 2); var d = Math.hypot(dx, dy); if (d > br) { dx = dx / d * br; dy = dy / d * br; } jt.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))'; touchState.joystick.x = dx / br; touchState.joystick.y = dy / br; }
+    function sb(el, acts) { var tid = null; el.addEventListener('touchstart', function (e) { e.preventDefault(); if (tid !== null) return; tid = e.changedTouches[0].identifier; acts.forEach(function (a) { touchActions[a] = true; }); el.classList.add('active'); }, { passive: false }); el.addEventListener('touchend', function (e) { e.preventDefault(); for (var i = 0; i < e.changedTouches.length; i++) { if (e.changedTouches[i].identifier === tid) { tid = null; acts.forEach(function (a) { touchActions[a] = false; }); el.classList.remove('active'); break; } } }, { passive: false }); }
+    sb(document.getElementById('btnPunch'), ['punch']); sb(document.getElementById('btnGrapple'), ['grapple', 'interact']); sb(document.getElementById('btnSprint'), ['sprint']); sb(document.getElementById('btnFinisher'), ['finisher']);
+  }
+  if (touchState.isTouch) { document.body.classList.add('touch'); setupTouchControls(); }
+  function mergeTouch() {
+    if (!touchState.isTouch) return;
+    var km = keymaps.p1;
+    if (touchState.joystick.active) { if (touchState.joystick.y < -K.STICK_DEADZONE) keys[km.up] = true; if (touchState.joystick.y > K.STICK_DEADZONE) keys[km.down] = true; if (touchState.joystick.x < -K.STICK_DEADZONE) keys[km.left] = true; if (touchState.joystick.x > K.STICK_DEADZONE) keys[km.right] = true; }
+    if (touchActions.punch) keys[km.punch] = true; if (touchActions.grapple) keys[km.grapple] = true; if (touchActions.sprint) keys[km.sprint] = true; if (touchActions.finisher) keys[km.finisher] = true; if (touchActions.interact) keys[km.interact] = true;
+  }
+
+  /* ---- Pause / Restart / Exit ---- */
+  var isPaused = false, matchState = 'entrance';
+  function togglePause() { if (matchState !== 'combat' || gameOver) return; isPaused = !isPaused; if (isPaused) { document.getElementById('pauseOverlay').classList.add('visible'); for (var k in keys) keys[k] = false; for (var k2 in keysKeyboard) keysKeyboard[k2] = false; } else document.getElementById('pauseOverlay').classList.remove('visible'); }
+  function stopEntrance() { if (entranceManager.fallbackTimeout) { clearTimeout(entranceManager.fallbackTimeout); entranceManager.fallbackTimeout = null; } entranceManager.state = 'done'; entranceManager.currentSeq = null; entranceSpot.visible = false; hideNameCard(); }
+  function restartMatch() {
+    try {
+      isPaused = false; gameOver = false; hideWinner(); hideNameCard();
+      document.getElementById('pauseOverlay').classList.remove('visible');
+      if (resetTimer) { clearTimeout(resetTimer); resetTimer = null; }
+      stopEntrance(); stopEntranceTheme();
+      resetArena();
+      assignControllers(); // rebuild AI/inputs fresh
+      startCombat();
+    } catch (e) { console.error('restartMatch failed', e); exitToMenu(); }
+  }
+  function exitToMenu() {
+    try {
+      isPaused = false; gameOver = false; hideWinner(); hideNameCard();
+      if (resetTimer) { clearTimeout(resetTimer); resetTimer = null; }
+      stopEntrance(); stopEntranceTheme();
+      // clear weapons
+      resetArena();
+    } catch (e) { console.error('exitToMenu cleanup failed', e); }
+    finally {
+      window.location.href = 'index.html';
+    }
+  }
+  document.getElementById('pauseResume').addEventListener('click', togglePause);
+  document.getElementById('pauseRestart').addEventListener('click', restartMatch);
+  document.getElementById('pauseExit').addEventListener('click', exitToMenu);
+
+  /* ---- Entrance sequence (~25s per wrestler, theme loops) ---- */
+  function entranceFlash(ch) { var el = document.getElementById('entranceFlash'); el.style.background = ch; el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 80); }
+  function showNameCard(config) { var c = document.getElementById('nameCard'); document.getElementById('nameCardName').textContent = config.name; document.getElementById('nameCardSubtitle').textContent = config.subtitle; c.style.color = config.themeColor; document.getElementById('nameCardBar').style.color = config.themeColor; document.getElementById('nameCardText').style.borderColor = config.themeColor; c.classList.remove('exiting'); c.classList.add('visible'); }
+  function hideNameCard() { var c = document.getElementById('nameCard'); c.classList.remove('visible'); c.classList.add('exiting'); }
+
+  var ENTRANCE_CONFIGS = [
+    { spawnPos: new THREE.Vector3(-2, 0, 19), apronPos: new THREE.Vector3(-2, 0, 7), ringPos: new THREE.Vector3(K.COMBAT_START_P1.x, 0, K.COMBAT_START_P1.z), walkFacing: Math.PI, ringFacing: K.COMBAT_START_P1.facing, cameraStart: new THREE.Vector3(-10, 2, 24), cameraStartTarget: new THREE.Vector3(-2, 1.5, 19), cameraEnd: new THREE.Vector3(-7, 3, 21), cameraEndTarget: new THREE.Vector3(-2, 1.5, 19), cameraWalkOffset: new THREE.Vector3(5, 2.5, 0), cameraFinish: new THREE.Vector3(0, 7, 14), cameraFinishTarget: new THREE.Vector3(0, 1.4, 0), themeColor: '#ff4466', themeColorHex: 0xff4466, name: p1.name, subtitle: 'KKE SUPERSTAR', config: p1 },
+    { spawnPos: new THREE.Vector3(2, 0, -19), apronPos: new THREE.Vector3(2, 0, -7), ringPos: new THREE.Vector3(K.COMBAT_START_P2.x, 0, K.COMBAT_START_P2.z), walkFacing: 0, ringFacing: K.COMBAT_START_P2.facing, cameraStart: new THREE.Vector3(10, 2, -24), cameraStartTarget: new THREE.Vector3(2, 1.5, -19), cameraEnd: new THREE.Vector3(7, 3, -21), cameraEndTarget: new THREE.Vector3(2, 1.5, -19), cameraWalkOffset: new THREE.Vector3(-5, 2.5, 0), cameraFinish: new THREE.Vector3(0, 9, 15), cameraFinishTarget: new THREE.Vector3(0, 1.4, 0), themeColor: '#44aaff', themeColorHex: 0x44aaff, name: p2.name, subtitle: 'KKE SUPERSTAR', config: p2 }
+  ];
+
+  function createEntranceSequence(fighter, config, onComplete) {
+    var walkDist = Math.hypot(config.apronPos.x - config.spawnPos.x, config.apronPos.z - config.spawnPos.z);
+    var walkDur = walkDist / K.WALK_SPEED;
+    var ncShown = false, ncHidden = false;
+    return {
+      fighter: fighter, config: config, done: false, phase: 0, phaseTimer: 0, walkProgress: 0, onComplete: onComplete,
+      update: function (dt) {
+        if (this.done) return;
+        this.phaseTimer += dt;
+        var rig = this.fighter.rig; this.fighter.poseTime += dt;
+        entranceSpot.color.setHex(config.themeColorHex);
+        entranceSpot.position.copy(rig.root.position); entranceSpot.position.y += 8;
+        entranceSpot.target.position.copy(rig.root.position); entranceSpot.visible = true;
+        switch (this.phase) {
+          case 0: { rig.root.position.set(config.spawnPos.x, this.fighter.standY, config.spawnPos.z); rig.root.rotation.y = config.walkFacing; this.fighter.controller.facing = config.walkFacing; K.poseEntranceIdle(rig, this.fighter.poseTime); camera.position.copy(config.cameraStart); camera.lookAt(config.cameraStartTarget); if (this.phaseTimer >= K.ENTRANCE_SPAWN_HOLD) { this.phase = 1; this.phaseTimer = 0; } break; }
+          case 1: { var t = Math.min(1, this.phaseTimer / K.ENTRANCE_CAM_PAN); var e = K.easeInOutCubic(t); camera.position.lerpVectors(config.cameraStart, config.cameraEnd, e); var la = new THREE.Vector3().lerpVectors(config.cameraStartTarget, config.cameraEndTarget, e); camera.lookAt(la); K.poseEntranceIdle(rig, this.fighter.poseTime); if (!ncShown && t >= 0.2) { ncShown = true; showNameCard(config); } if (this.phaseTimer >= K.ENTRANCE_CAM_PAN) { this.phase = 2; this.phaseTimer = 0; } break; }
+          case 2: { this.walkProgress = Math.min(1, this.phaseTimer / walkDur); rig.root.position.x = config.spawnPos.x + (config.apronPos.x - config.spawnPos.x) * this.walkProgress; rig.root.position.z = config.spawnPos.z + (config.apronPos.z - config.spawnPos.z) * this.walkProgress; rig.root.position.y = this.fighter.standY; rig.root.rotation.y = config.walkFacing; this.fighter.controller.facing = config.walkFacing; K.poseWalk(rig, this.fighter.poseTime, 1.0); camera.position.set(rig.root.position.x + config.cameraWalkOffset.x, rig.root.position.y + config.cameraWalkOffset.y, rig.root.position.z + config.cameraWalkOffset.z); camera.lookAt(rig.root.position.x, rig.root.position.y + 1, rig.root.position.z); if (!ncHidden && this.walkProgress >= 0.6) { ncHidden = true; hideNameCard(); } if (this.walkProgress >= 1) { this.phase = 3; this.phaseTimer = 0; } break; }
+          case 3: { // pose for the crowd (~13s)
+            K.poseEntranceIdle(rig, this.fighter.poseTime);
+            rig.armL.rootPivot.rotation.x = -2.4 + Math.sin(this.fighter.poseTime * 1.5) * 0.3;
+            rig.armR.rootPivot.rotation.x = -2.4 + Math.sin(this.fighter.poseTime * 1.5 + 0.5) * 0.3;
+            if (this.phaseTimer >= K.ENTRANCE_POSE) { this.phase = 4; this.phaseTimer = 0; }
+            break;
+          }
+          case 4: { // climb into ring (~3.5s)
+            var t4 = Math.min(1, this.phaseTimer / K.ENTRANCE_CLIMB); var e4 = K.easeInOutCubic(t4);
+            rig.root.position.x = config.apronPos.x + (config.ringPos.x - config.apronPos.x) * e4; rig.root.position.z = config.apronPos.z + (config.ringPos.z - config.apronPos.z) * e4; rig.root.position.y = this.fighter.standY + 0.7 * Math.sin(Math.PI * e4);
+            this.fighter.controller.facing = K.lerpAngle(this.fighter.controller.facing, config.ringFacing, 0.15); rig.root.rotation.y = this.fighter.controller.facing;
+            K.poseEntering(rig, this.fighter.poseTime, e4); camera.position.lerpVectors(config.cameraEnd, config.cameraFinish, e4); var la4 = new THREE.Vector3().lerpVectors(config.cameraEndTarget, config.cameraFinishTarget, e4); camera.lookAt(la4);
+            if (t4 >= 1) { rig.root.position.set(config.ringPos.x, this.fighter.standY, config.ringPos.z); rig.root.rotation.y = config.ringFacing; this.fighter.controller.facing = config.ringFacing; K.resetLimb(rig.armL); K.resetLimb(rig.armR); K.poseIdle(rig, this.fighter.poseTime); entranceSpot.visible = false; this.done = true; if (this.onComplete) this.onComplete(); }
+            break;
+          }
+        }
+      }
+    };
+  }
+
+  var entranceManager = {
+    state: 'idle', sequences: [], currentIndex: 0, currentSeq: null, transitionTimer: 0, fallbackTimeout: null,
+    transFromCam: new THREE.Vector3(), transFromTarget: new THREE.Vector3(), transToCam: new THREE.Vector3(), transToTarget: new THREE.Vector3(),
+    start: function () {
+      controls.enabled = false; wrestler1.root.visible = false; wrestler2.root.visible = false;
+      this.sequences = [createEntranceSequence(fighter1, ENTRANCE_CONFIGS[0], null), createEntranceSequence(fighter2, ENTRANCE_CONFIGS[1], null)];
+      this.currentIndex = 0; this.state = 'running'; this.startCurrent();
+      // safety timeout: 2x expected ~50s
+      this.fallbackTimeout = setTimeout(function () { if (entranceManager.state !== 'done') { console.warn('Entrance timeout, forcing combat'); entranceManager.finish(); } }, 80000);
+    },
+    startCurrent: function () {
+      var c = ENTRANCE_CONFIGS[this.currentIndex], s = this.sequences[this.currentIndex], f = s.fighter;
+      f.rig.root.visible = true; f.rig.root.position.set(c.spawnPos.x, f.standY, c.spawnPos.z); f.rig.root.rotation.y = c.walkFacing; f.controller.facing = c.walkFacing; f.poseTime = 0; f.health = 100; f.momentum = 0; f.state = 'idle';
+      s.onComplete = function () { entranceManager.onSequenceComplete(); };
+      this.currentSeq = s;
+      entranceFlash(c.themeColor); crowdEvent(0.5);
+      playEntranceTheme(c.config); // theme LOOPS until this wrestler's entrance ends
+    },
+    onSequenceComplete: function () {
+      this.currentSeq = null;
+      stopEntranceTheme(); // stop this wrestler's looping theme now that their entrance is over
+      if (this.currentIndex < this.sequences.length - 1) { this.state = 'transitioning'; this.transitionTimer = 0; this.transFromCam.copy(camera.position); this.transFromTarget.copy(ENTRANCE_CONFIGS[this.currentIndex].cameraFinishTarget); var nc = ENTRANCE_CONFIGS[this.currentIndex + 1]; this.transToCam.copy(nc.cameraStart); this.transToTarget.copy(nc.cameraStartTarget); }
+      else this.finish();
+    },
+    update: function (dt) {
+      if (this.state === 'running' && this.currentSeq) { this.currentSeq.update(dt); }
+      else if (this.state === 'transitioning') { this.transitionTimer += dt; var t = Math.min(1, this.transitionTimer / K.ENTRANCE_TRANSITION), e = K.easeInOutCubic(t); camera.position.lerpVectors(this.transFromCam, this.transToCam, e); var la = new THREE.Vector3().lerpVectors(this.transFromTarget, this.transToTarget, e); camera.lookAt(la); if (t >= 1) { this.currentIndex++; this.state = 'running'; this.startCurrent(); } }
+    },
+    skipAll: function () { if (this.state === 'done') return; this.finish(); },
+    finish: function () {
+      if (this.state === 'done') return;
+      clearTimeout(this.fallbackTimeout); this.state = 'done'; this.currentSeq = null; hideNameCard(); entranceSpot.visible = false; stopEntranceTheme();
+      fighter1.rig.root.position.set(K.COMBAT_START_P1.x, fighter1.standY, K.COMBAT_START_P1.z); fighter2.rig.root.position.set(K.COMBAT_START_P2.x, fighter2.standY, K.COMBAT_START_P2.z);
+      fighter1.state = 'idle'; fighter2.state = 'idle';
+      startCombat();
+    }
+  };
+
+  /* ---- Combat start ---- */
+  var controlsFadeTimer = 0;
+  function showControlPanels() { if (touchState.isTouch) return; document.getElementById('controlsP1').classList.add('visible'); document.getElementById('controlsP2').classList.add('visible'); document.getElementById('controlsP1').classList.remove('collapsed'); document.getElementById('controlsP2').classList.remove('collapsed'); controlsFadeTimer = K.CONTROLS_FADE_DELAY; }
+  function hideControlPanels() { document.getElementById('controlsP1').classList.remove('visible'); document.getElementById('controlsP2').classList.remove('visible'); }
+  function applyMatchTypeSettings() {
+    currentKnockdownThreshold = K.KNOCKDOWN_DAMAGE_THRESHOLD; currentFaintDuration = K.FAINT_DURATION;
+    document.getElementById('infernoOverlay'); // (none here; lighting only)
+    defaultAmbient.color.setHex(0x404060); keyLight.color.setHex(defaultKeyColor); spot.color.setHex(defaultSpotColor); rimL.color.setHex(0xff4466); rimR.color.setHex(0x44aaff); scene.fog.color.setHex(0x08080f); scene.background.setHex(0x08080f);
+    if (currentMatchType === 'inferno') { defaultAmbient.color.setHex(0x552000); keyLight.color.setHex(0xff6600); spot.color.setHex(0xff4400); rimL.color.setHex(0xff3300); rimR.color.setHex(0xff6600); scene.fog.color.setHex(0x1a0500); scene.background.setHex(0x1a0500); currentKnockdownThreshold = 18; currentFaintDuration = 3.5; }
+    var badgeText = currentMatchType === 'table' ? 'TABLE MATCH' : currentMatchType === 'inferno' ? 'INFERNO MATCH' : 'STANDARD';
+    document.getElementById('p1matchtype').textContent = badgeText; document.getElementById('p2matchtype').textContent = badgeText;
+  }
+  function startCombat() {
+    matchState = 'combat'; gameOver = false; isPaused = false;
+    applyMatchTypeSettings(); resetArena();
+    if (currentMatchType === 'standard') {
+      createWeapon('chair', 9, -9); createWeapon('chair', 9, 9);
+      var tableOutside = createWeapon('table', 14.5, 0); // near east fence (fence at x=16)
+      var kendo = createWeapon('kendo', 14.5, 0);
+      kendo.mesh.position.y = tableOutside.mesh.userData.baseY + 0.85; // white kendo on the table
+    } else if (currentMatchType === 'table') {
+      createWeapon('table', -4, -2); createWeapon('table', 4, 2);
+    }
+    for (var i = 0; i < fighters.length; i++) { var f = fighters[i]; f.health = 100; f.momentum = 0; f.punchHits = 0; f.knockdowns = 0; f.state = 'idle'; f.stateTimer = 0; f.immuneTimer = 0; f.knockback.set(0, 0, 0); f.holdingWeapon = null; f.finisherReady = false; f.faintedByPin = false; f.pendingKnockdown = false; f.reversalAttempted = false; f.punchHasHit = false; f.pinMeter = 0.5; f.pinTimer = 0; }
+    controls.enabled = true; controls.target.set(0, 1.4, 0); camera.position.set(0, 9, 15); controls.update();
+    fighter1.rig.root.position.set(K.COMBAT_START_P1.x, fighter1.standY, K.COMBAT_START_P1.z); fighter2.rig.root.position.set(K.COMBAT_START_P2.x, fighter2.standY, K.COMBAT_START_P2.z);
+    fighter1.rig.root.rotation.y = K.COMBAT_START_P1.facing; fighter2.rig.root.rotation.y = K.COMBAT_START_P2.facing;
+    fighter1.controller.facing = K.COMBAT_START_P1.facing; fighter2.controller.facing = K.COMBAT_START_P2.facing;
+    fighter1.rig.root.visible = true; fighter2.rig.root.visible = true;
+    setState(fighter1, 'idle'); setState(fighter2, 'idle');
+    K.resetLimb(fighter1.rig.armL); K.resetLimb(fighter1.rig.armR); K.resetLimb(fighter2.rig.armL); K.resetLimb(fighter2.rig.armR);
+    document.getElementById('hud').classList.add('visible'); document.getElementById('crowdMeter').classList.add('visible'); document.getElementById('skipHint').classList.remove('visible');
+    showControlPanels(); flashMessage('FIGHT!', '#ffee44'); crowdEvent(0.8);
+  }
+
+  /* ---- HUD / prompt ---- */
+  function updateHUD() {
+    document.getElementById('p1hp').style.width = fighter1.health + '%';
+    var m1 = document.getElementById('p1mom'); m1.style.width = fighter1.momentum + '%'; m1.classList.toggle('full', fighter1.finisherReady);
+    document.getElementById('p1state').innerHTML = fighter1.state.toUpperCase() + (fighter1.finisherReady ? ' <span class="finisher">&#9733;</span>' : '');
+    document.getElementById('p1stats').textContent = 'HITS: ' + fighter1.punchHits + ' | KD: ' + fighter1.knockdowns;
+    document.getElementById('p2hp').style.width = fighter2.health + '%';
+    var m2 = document.getElementById('p2mom'); m2.style.width = fighter2.momentum + '%'; m2.classList.toggle('full', fighter2.finisherReady);
+    document.getElementById('p2state').innerHTML = fighter2.state.toUpperCase() + (fighter2.finisherReady ? ' <span class="finisher">&#9733;</span>' : '');
+    document.getElementById('p2stats').textContent = 'HITS: ' + fighter2.punchHits + ' | KD: ' + fighter2.knockdowns;
+    document.getElementById('crowdBar-fill').style.width = (crowdExcitement * 100) + '%';
+    if (fighter1.state === 'pinned' || fighter1.state === 'pinning') document.getElementById('pinMeterP1').style.width = (fighter1.pinMeter * 100) + '%';
+    if (fighter2.state === 'pinned' || fighter2.state === 'pinning') document.getElementById('pinMeterP2').style.width = (fighter2.pinMeter * 100) + '%';
+    var wp1 = document.getElementById('weaponP1'), wp2 = document.getElementById('weaponP2');
+    if (fighter1.holdingWeapon) { wp1.textContent = '\u2694 ' + fighter1.holdingWeapon.type.toUpperCase(); wp1.classList.add('visible'); } else wp1.classList.remove('visible');
+    if (fighter2.holdingWeapon) { wp2.textContent = '\u2694 ' + fighter2.holdingWeapon.type.toUpperCase(); wp2.classList.add('visible'); } else wp2.classList.remove('visible');
+    if (touchState.isTouch) document.getElementById('btnFinisher').classList.toggle('ready', fighter1.finisherReady);
+  }
+  function fmt(code) { if (!code) return 'None'; var s = code.replace('Key', '').replace('Arrow', '').replace('Digit', ''); if (s === 'ShiftLeft') return 'L-Shift'; if (s === 'ShiftRight') return 'R-Shift'; if (s === 'Slash') return '/'; if (s === 'Period') return '.'; if (s === 'Comma') return ','; return s.toUpperCase(); }
+  function updatePrompt() {
+    var prompt = document.getElementById('prompt'); var show = false;
+    for (var i = 0; i < fighters.length; i++) { var f = fighters[i];
+      if (f.state === 'climbing' && f.stateTimer >= K.CORNER_CLIMB_DURATION) { var pos = f.rig.root.position.clone(); pos.y += 1; pos.project(camera); prompt.style.left = ((pos.x * 0.5 + 0.5) * innerWidth) + 'px'; prompt.style.top = ((-pos.y * 0.5 + 0.5) * innerHeight) + 'px'; var pk = f.isP1 ? fmt(keymaps.p1.punch) : fmt(keymaps.p2.punch); var gk = f.isP1 ? fmt(keymaps.p1.grapple) : fmt(keymaps.p2.grapple); prompt.textContent = 'DIVE! [' + pk + '/' + gk + ']'; prompt.style.display = 'block'; show = true; break; }
+      if (f.state === 'idle' || f.state === 'walking' || f.state === 'outside') {
+        var nw = findNearbyWeapon(f.rig.root.position, K.WEAPON_PICKUP_RANGE);
+        if (nw) { var pos2 = f.rig.root.position.clone(); pos2.y += 2.5; pos2.project(camera); prompt.style.left = ((pos2.x * 0.5 + 0.5) * innerWidth) + 'px'; prompt.style.top = ((-pos2.y * 0.5 + 0.5) * innerHeight) + 'px'; var key = f.isP1 ? fmt(keymaps.p1.interact) : fmt(keymaps.p2.interact); prompt.textContent = 'PICK UP ' + nw.type.toUpperCase() + ' [' + key + ']'; prompt.style.display = 'block'; show = true; break; }
+      }
+    }
+    if (!show) prompt.style.display = 'none';
+  }
+
+  /* ---- Keyboard ---- */
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Escape' && matchState === 'combat' && !gameOver) { e.preventDefault(); togglePause(); return; }
+    if (isPaused) { e.preventDefault(); return; }
+    if (e.code === 'Enter' && matchState === 'entrance') { entranceManager.skipAll(); e.preventDefault(); return; }
+    keysKeyboard[e.code] = true;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Slash', 'Period', 'Comma'].indexOf(e.code) >= 0) e.preventDefault();
+  });
+  window.addEventListener('keyup', function (e) { if (!isPaused) keysKeyboard[e.code] = false; });
+
+  /* ---- Animate loop ---- */
+  var lastTime = performance.now(); var clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    var now = performance.now(); var dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now; var t = clock.getElapsedTime();
+    pollGamepads();
+    if (!isPaused) { mergeKeys(); mergeTouch(); }
+    if (matchState === 'entrance') { entranceManager.update(dt); document.getElementById('skipHint').classList.add('visible'); }
+    else if (matchState === 'combat') {
+      controls.update();
+      if (!gameOver && !isPaused) {
+        if (fighter1.isAI && fighter1.aiInput) fighter1.aiInput.update(dt);
+        if (fighter2.isAI && fighter2.aiInput) fighter2.aiInput.update(dt);
+        for (var i = 0; i < fighters.length; i++) updateFighter(fighters[i], dt);
+        if (currentMatchType === 'table' && getActiveTableCount() === 0) { tableRespawnTimer -= dt; if (tableRespawnTimer <= 0) { createWeapon('table', (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10); flashMessage('NEW TABLE!', '#ffee44'); tableRespawnTimer = 0; } }
+        if (controlsFadeTimer > 0) { controlsFadeTimer -= dt; if (controlsFadeTimer <= 0) { document.getElementById('controlsP1').classList.add('collapsed'); document.getElementById('controlsP2').classList.add('collapsed'); } }
+      } else { for (var j = 0; j < fighters.length; j++) { var f = fighters[j]; f.poseTime += dt; if (f.health > 0 && f.state !== 'fainted') K.poseIdle(f.rig, f.poseTime); else K.poseFainted(f.rig, f.poseTime); } }
+    }
+    if (!isPaused) crowdExcitement = Math.max(0, crowdExcitement - dt * 0.35);
+    var pf = 0.012 + crowdExcitement * 0.015;
+    for (var s = 0; s < crowdSprites.length; s++) { var sp = crowdSprites[s]; var u = sp.userData; var p = 1 + crowdExcitement * 0.18 * Math.sin(now * pf + u.phase); sp.scale.set(u.baseScale * p, u.baseScale * p, u.baseScale * p); sp.position.y = u.baseY + crowdExcitement * 0.15 * Math.abs(Math.sin(now * pf * 1.5 + u.phase)); }
+    indicator1.position.x = wrestler1.root.position.x; indicator1.position.z = wrestler1.root.position.z; indicator1.visible = matchState === 'combat';
+    indicator2.position.x = wrestler2.root.position.x; indicator2.position.z = wrestler2.root.position.z; indicator2.visible = matchState === 'combat';
+    if (cameraShake > 0 && !isPaused) { camera.position.x += (Math.random() - 0.5) * cameraShake * 0.3; camera.position.y += (Math.random() - 0.5) * cameraShake * 0.3; cameraShake = Math.max(0, cameraShake - dt * 2.5); }
+    updateHUD();
+    if (matchState === 'combat' && !isPaused) updatePrompt();
+    for (var k in keys) keysPrev[k] = keys[k];
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', function () { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+  /* ---- GO ---- */
+  document.getElementById('loadingScreen').classList.add('hidden');
+  if (entrancesEnabled) { matchState = 'entrance'; entranceManager.start(); }
+  else { startCombat(); }
+  animate();
+})();
+</script>
+</body>
+</html>

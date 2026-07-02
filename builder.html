@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KKE — Wrestler Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Teko:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --p1-color: #ff4466; --p2-color: #44aaff; --accent: #ffee44; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { overflow:hidden; background:#08080f; font-family:'Rajdhani',sans-serif; color:#fff; user-select:none; -webkit-user-select:none; }
+  canvas { display:block; position:absolute; top:0; left:0; z-index:1; }
+  .vignette { position:absolute; inset:0; background:radial-gradient(circle, transparent 30%, rgba(0,0,0,0.85) 100%); pointer-events:none; z-index:2; }
+  .header { position:absolute; top:16px; left:20px; z-index:6; }
+  .header .t { font-family:'Teko',sans-serif; font-size:40px; line-height:0.9; }
+  .header .s { font-size:14px; color:var(--accent); letter-spacing:3px; }
+  .layout { position:absolute; inset:0; z-index:5; display:flex; }
+  .preview-area { flex:1; position:relative; }
+  .preview-hint { position:absolute; bottom:20px; left:50%; transform:translateX(-50%); font-size:14px; color:rgba(255,255,255,0.4); pointer-events:none; }
+  .options-panel { width:430px; background:rgba(8,8,15,0.95); padding:26px; overflow-y:auto; border-left:2px solid var(--accent); }
+  .options-panel h1 { font-family:'Teko',sans-serif; font-size:42px; line-height:1; margin-bottom:18px; border-bottom:2px solid #333; padding-bottom:8px; }
+  .section { margin-bottom:18px; }
+  .section h3 { font-family:'Teko',sans-serif; font-size:26px; color:var(--accent); margin-bottom:8px; }
+  .option-buttons { display:flex; gap:8px; flex-wrap:wrap; }
+  .opt-btn { font-family:'Teko',sans-serif; font-size:18px; padding:4px 14px; border:2px solid #555; background:transparent; color:#aaa; cursor:pointer; transition:all 0.15s; border-radius:4px; }
+  .opt-btn:hover { border-color:#fff; color:#fff; }
+  .opt-btn.active { border-color:var(--accent); color:var(--accent); background:rgba(255,238,68,0.12); }
+  .color-pickers { display:flex; gap:20px; }
+  .color-group { display:flex; flex-direction:column; align-items:center; gap:5px; }
+  .color-group label { font-size:12px; color:#aaa; letter-spacing:1px; }
+  .color-group input[type="color"] { width:50px; height:50px; border:2px solid #555; cursor:pointer; background:none; padding:0; }
+  .name-input { font-family:'Teko',sans-serif; font-size:28px; padding:5px 12px; background:#111; border:2px solid #555; color:#fff; width:100%; letter-spacing:2px; border-radius:4px; }
+  .name-input:focus { outline:none; border-color:var(--accent); }
+  .custom-list { max-height:120px; overflow-y:auto; border:1px solid #333; border-radius:4px; }
+  .custom-list-item { display:flex; justify-content:space-between; padding:8px 12px; border-bottom:1px solid #222; cursor:pointer; font-size:16px; }
+  .custom-list-item:hover { background:rgba(255,255,255,0.08); }
+  .custom-list-item.selected { background:rgba(255,238,68,0.15); border-left:3px solid var(--accent); }
+  .custom-list-empty { padding:12px; color:#666; font-size:14px; text-align:center; }
+  .upload-row { display:flex; align-items:center; gap:10px; }
+  .filename { font-size:14px; color:#aaa; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:200px; }
+  .btn-row { display:flex; gap:12px; margin-top:24px; justify-content:flex-end; flex-wrap:wrap; }
+  .btn { font-family:'Teko',sans-serif; font-size:24px; padding:6px 22px; cursor:pointer; border:2px solid #555; background:transparent; color:#aaa; transition:all 0.15s; border-radius:5px; text-decoration:none; }
+  .btn:hover { border-color:#fff; color:#fff; }
+  .btn.primary { border-color:var(--accent); color:var(--accent); }
+  .btn.primary:hover { background:var(--accent); color:#000; }
+  .btn.danger { border-color:#ff4466; color:#ff4466; }
+  .flash { position:absolute; top:20px; left:50%; transform:translateX(-50%); font-family:'Teko',sans-serif; font-size:34px; color:var(--accent); text-shadow:0 0 12px #000; opacity:0; transition:opacity 0.3s; z-index:30; pointer-events:none; }
+  #credits { position:absolute; bottom:4px; right:8px; font-size:11px; color:#666; z-index:21; pointer-events:none; }
+  body.touch .options-panel { width:100%; border-left:none; border-top:2px solid var(--accent); }
+  body.touch .layout { flex-direction:column; }
+  body.touch .preview-area { height:40%; }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="vignette"></div>
+<div class="header"><div class="t">KKE</div><div class="s">WRESTLER BUILDER</div></div>
+<div class="layout">
+  <div class="preview-area"><div class="preview-hint">DRAG TO ROTATE PREVIEW</div></div>
+  <div class="options-panel">
+    <h1>CREATE A SUPERSTAR</h1>
+    <div class="section"><h3>BODY TYPE</h3><div class="option-buttons" id="bodyTypeBtns"><button class="opt-btn" data-val="lean">LEAN</button><button class="opt-btn active" data-val="average">AVERAGE</button><button class="opt-btn" data-val="bulky">BULKY</button><button class="opt-btn" data-val="tall">TALL</button></div></div>
+    <div class="section"><h3>COLORS</h3><div class="color-pickers"><div class="color-group"><label>SKIN</label><input type="color" id="skinColor" value="#d4a373"></div><div class="color-group"><label>TRUNKS</label><input type="color" id="trunksColor" value="#cc2222"></div><div class="color-group"><label>ACCENT</label><input type="color" id="accentColor" value="#ffffff"></div></div></div>
+    <div class="section"><h3>HEAD / HAIR</h3><div class="option-buttons" id="headTypeBtns"><button class="opt-btn active" data-val="short">SHORT</button><button class="opt-btn" data-val="long">LONG</button><button class="opt-btn" data-val="bald">BALD</button><button class="opt-btn" data-val="mask">MASK</button><button class="opt-btn" data-val="hat">HAT</button></div></div>
+    <div class="section"><h3>GEAR PATTERN</h3><div class="option-buttons" id="patternBtns"><button class="opt-btn active" data-val="solid">SOLID</button><button class="opt-btn" data-val="stripes">STRIPES</button><button class="opt-btn" data-val="print">PRINT</button></div></div>
+    <div class="section"><h3>NAME</h3><input type="text" id="wrestlerNameInput" class="name-input" maxlength="20" placeholder="ENTER NAME"></div>
+    <div class="section"><h3>THEME SONG</h3><div class="upload-row"><input type="file" id="themeUpload" accept="audio/*" style="display:none;"><button class="opt-btn" id="themeUploadBtn">UPLOAD AUDIO</button><span id="themeFileName" class="filename">None</span></div></div>
+    <div class="section"><h3>SAVED WRESTLERS</h3><div id="customWrestlerList" class="custom-list"></div></div>
+    <div class="btn-row">
+      <button class="btn danger" id="deleteBtn">DELETE</button>
+      <button class="btn primary" id="saveBtn">SAVE</button>
+      <a href="index.html" class="btn">BACK</a>
+    </div>
+  </div>
+</div>
+<div class="flash" id="flash"></div>
+<div id="credits">Music: TheFatRat &middot; tn-shi &middot; azali</div>
+
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="kke-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var K = window.KKE, THREE = K.THREE;
+  if (!K) return;
+  if (K.isMobile()) document.body.classList.add('touch');
+
+  K.refreshCustomWrestlers();
+  var save = K.loadSave();
+
+  /* ---- Renderer / scene ---- */
+  var canvas = document.getElementById('bg');
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  function resize() { renderer.setSize(innerWidth, innerHeight, false); }
+  resize();
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x08080f);
+  var cam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+  cam.position.set(0, 1.7, 4.5); cam.lookAt(0, 1.2, 0);
+  scene.add(new THREE.AmbientLight(0x6677aa, 0.7));
+  var key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(3, 6, 4); scene.add(key);
+  var rim1 = new THREE.PointLight(0xff4466, 1.3, 15); rim1.position.set(-4, 2, 2); scene.add(rim1);
+  var rim2 = new THREE.PointLight(0x44aaff, 1.3, 15); rim2.position.set(4, 2, 2); scene.add(rim2);
+  var disc = new THREE.Mesh(new THREE.CircleGeometry(2.5, 48), new THREE.MeshBasicMaterial({ color: 0x141428 })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.01; scene.add(disc);
+
+  var builderConfig = { bodyType: 'average', skin: '#d4a373', trunks: '#cc2222', accent: '#ffffff', headType: 'short', pattern: 'solid', name: '', customThemeUrl: null };
+  var selectedCustomIndex = -1;
+  var themeObjectUrl = null;
+  var previewWrestler = null;
+  var previewRotY = 0, dragging = false;
+  var STAND_Y = K.createWrestler(K.presetWrestlers[0]).root.position.y;
+
+  function rebuildPreview() {
+    if (previewWrestler) scene.remove(previewWrestler.root);
+    var cfg = K.builderConfigToWrestlerConfig(builderConfig);
+    previewWrestler = K.createWrestler(cfg);
+    previewWrestler.root.position.set(0, STAND_Y, 0);
+    scene.add(previewWrestler.root);
+  }
+  function updateOptions() {
+    document.querySelectorAll('#bodyTypeBtns .opt-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.val === builderConfig.bodyType); });
+    document.querySelectorAll('#headTypeBtns .opt-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.val === builderConfig.headType); });
+    document.querySelectorAll('#patternBtns .opt-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.val === builderConfig.pattern); });
+    document.getElementById('skinColor').value = builderConfig.skin;
+    document.getElementById('trunksColor').value = builderConfig.trunks;
+    document.getElementById('accentColor').value = builderConfig.accent;
+  }
+  function refreshList() {
+    var list = document.getElementById('customWrestlerList');
+    if (!K.customWrestlers.length) { list.innerHTML = '<div class="custom-list-empty">No custom wrestlers yet</div>'; return; }
+    list.innerHTML = '';
+    K.customWrestlers.forEach(function (w, i) {
+      var item = document.createElement('div');
+      item.className = 'custom-list-item' + (i === selectedCustomIndex ? ' selected' : '');
+      var acc = (w.colors && typeof w.colors.accent === 'number') ? '#' + w.colors.accent.toString(16).padStart(6, '0') : '#fff';
+      item.innerHTML = '<span>' + w.name + '</span><span style="color:' + acc + '">&#9679;</span>';
+      item.addEventListener('click', function () { selectedCustomIndex = i; refreshList(); });
+      list.appendChild(item);
+    });
+  }
+  function flash(msg, color) { var el = document.getElementById('flash'); el.textContent = msg; el.style.color = color || '#ffee44'; el.style.opacity = '1'; clearTimeout(flash._t); flash._t = setTimeout(function () { el.style.opacity = '0'; }, 1200); }
+
+  document.querySelectorAll('#bodyTypeBtns .opt-btn').forEach(function (b) { b.addEventListener('click', function () { builderConfig.bodyType = b.dataset.val; updateOptions(); rebuildPreview(); }); });
+  document.querySelectorAll('#headTypeBtns .opt-btn').forEach(function (b) { b.addEventListener('click', function () { builderConfig.headType = b.dataset.val; updateOptions(); rebuildPreview(); }); });
+  document.querySelectorAll('#patternBtns .opt-btn').forEach(function (b) { b.addEventListener('click', function () { builderConfig.pattern = b.dataset.val; updateOptions(); rebuildPreview(); }); });
+  ['skinColor', 'trunksColor', 'accentColor'].forEach(function (id) { document.getElementById(id).addEventListener('input', function (e) { builderConfig[id.replace('Color', '')] = e.target.value; rebuildPreview(); }); });
+
+  document.getElementById('themeUploadBtn').addEventListener('click', function () { document.getElementById('themeUpload').click(); });
+  document.getElementById('themeUpload').addEventListener('change', function (e) { var file = e.target.files[0]; if (file) { if (themeObjectUrl) URL.revokeObjectURL(themeObjectUrl); themeObjectUrl = URL.createObjectURL(file); builderConfig.customThemeUrl = themeObjectUrl; document.getElementById('themeFileName').textContent = file.name; } });
+
+  function sanitize(n) { var t = (n || '').trim(); if (!t.length) return null; return t.substring(0, 20); }
+  document.getElementById('saveBtn').addEventListener('click', function () {
+    var name = sanitize(document.getElementById('wrestlerNameInput').value);
+    if (!name) { flash('NAME CANNOT BE EMPTY!', '#ff4444'); return; }
+    builderConfig.name = name;
+    var cfg = K.builderConfigToWrestlerConfig(builderConfig); cfg.name = name;
+    // store customThemeUrl as-is (blob URL only valid this session, but that's acceptable)
+    K.customWrestlers.push(cfg);
+    selectedCustomIndex = K.customWrestlers.length - 1;
+    save.customWrestlers = K.customWrestlers; K.persistSave(save);
+    refreshList(); flash(name + ' SAVED!', '#ffee44');
+  });
+  document.getElementById('deleteBtn').addEventListener('click', function () {
+    if (selectedCustomIndex >= 0 && selectedCustomIndex < K.customWrestlers.length) {
+      var nm = K.customWrestlers[selectedCustomIndex].name;
+      K.customWrestlers.splice(selectedCustomIndex, 1); selectedCustomIndex = -1;
+      save.customWrestlers = K.customWrestlers; K.persistSave(save);
+      refreshList(); flash(nm + ' DELETED!', '#ff4444');
+    }
+  });
+
+  /* drag to rotate */
+  document.querySelector('.preview-area').addEventListener('pointerdown', function (e) { dragging = true; e.preventDefault(); });
+  window.addEventListener('pointerup', function () { dragging = false; });
+  window.addEventListener('pointermove', function (e) { if (!dragging) return; previewRotY += e.movementX * 0.01; previewRotY = Math.max(-Math.PI, Math.min(Math.PI, previewRotY)); });
+
+  /* animate */
+  var clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    var t = clock.getElapsedTime();
+    if (previewWrestler) { previewWrestler.root.rotation.y = previewRotY + Math.sin(t * 0.2) * 0.05; K.poseIdle(previewWrestler, t); }
+    renderer.render(scene, cam);
+  }
+  window.addEventListener('resize', function () { resize(); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
+
+  /* menu music */
+  K.unlockAudio();
+  var started = false; function go() { if (started) return; started = true; K.startMenuMusic(save.musicEnabled !== false); window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); }
+  window.addEventListener('pointerdown', go); window.addEventListener('keydown', go);
+
+  updateOptions(); rebuildPreview(); refreshList(); animate();
+})();
+</script>
+</body>
+</html>

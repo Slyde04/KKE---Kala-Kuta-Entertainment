@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KKE — Settings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Teko:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --p1-color: #ff4466; --p2-color: #44aaff; --accent: #ffee44; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { overflow:auto; min-height:100vh; background:#08080f; font-family:'Rajdhani',sans-serif; color:#fff; user-select:none; -webkit-user-select:none; }
+  .vignette { position:fixed; inset:0; background:radial-gradient(circle, transparent 30%, rgba(0,0,0,0.85) 100%); pointer-events:none; z-index:1; }
+  .container { position:relative; z-index:2; max-width:860px; margin:0 auto; padding:40px 20px 60px; }
+  .title { font-family:'Teko',sans-serif; font-size:56px; color:#fff; line-height:1; margin-bottom:6px; text-transform:uppercase; }
+  .title span { color:var(--accent); }
+  .subtitle { color:#888; letter-spacing:2px; margin-bottom:24px; }
+  .section { background:rgba(15,15,25,0.7); border:2px solid #333; border-radius:8px; padding:22px; margin-bottom:20px; }
+  .section h3 { font-family:'Teko',sans-serif; font-size:30px; color:var(--accent); margin-bottom:12px; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid #222; font-size:18px; }
+  .row:last-child { border-bottom:none; }
+  .rebind-grid { display:flex; gap:40px; }
+  .rebind-col { flex:1; }
+  .rebind-col h4 { font-family:'Teko',sans-serif; font-size:26px; margin-bottom:8px; }
+  .rebind-col.p1 h4 { color:var(--p1-color); }
+  .rebind-col.p2 h4 { color:var(--p2-color); }
+  .key-label { font-family:'Rajdhani',monospace; background:#222; padding:2px 10px; border-radius:4px; font-weight:bold; min-width:46px; text-align:center; display:inline-block; font-size:15px; }
+  .rebind-btn { font-family:'Teko',sans-serif; font-size:16px; padding:2px 12px; cursor:pointer; border:2px solid #555; background:transparent; color:#aaa; transition:all 0.15s; border-radius:4px; margin-left:8px; }
+  .rebind-btn:hover { border-color:#fff; color:#fff; }
+  .rebind-btn.listening { border-color:var(--accent); color:var(--accent); animation:pulse 0.6s infinite; }
+  .conflict { color:#ff4444; font-size:12px; margin-left:6px; }
+  @keyframes pulse { 0%,100%{filter:brightness(1);} 50%{filter:brightness(1.6);} }
+  .toggle-btn { font-family:'Teko',sans-serif; font-size:22px; padding:2px 16px; border:2px solid #555; background:transparent; color:#aaa; cursor:pointer; border-radius:4px; transition:all 0.15s; }
+  .toggle-btn.on { border-color:var(--accent); color:var(--accent); background:rgba(255,238,68,0.12); }
+  .reset-btn { font-family:'Teko',sans-serif; font-size:18px; padding:4px 14px; border:2px solid #555; background:transparent; color:#aaa; cursor:pointer; border-radius:4px; margin-top:12px; }
+  .reset-btn:hover { border-color:#fff; color:#fff; }
+  .btn-row { display:flex; gap:12px; justify-content:flex-end; }
+  .btn { font-family:'Teko',sans-serif; font-size:28px; padding:6px 26px; cursor:pointer; border:2px solid #555; background:transparent; color:#aaa; transition:all 0.15s; border-radius:5px; text-decoration:none; }
+  .btn:hover { border-color:#fff; color:#fff; }
+  .btn.primary { border-color:var(--accent); color:var(--accent); }
+  .btn.primary:hover { background:var(--accent); color:#000; }
+  .header-link { position:fixed; top:16px; left:20px; z-index:5; font-family:'Teko',sans-serif; font-size:22px; color:var(--accent); text-decoration:none; }
+  #credits { position:fixed; bottom:6px; right:10px; font-size:11px; color:#666; z-index:3; }
+  body.touch .rebind-grid { flex-direction:column; gap:20px; }
+</style>
+</head>
+<body>
+<div class="vignette"></div>
+<a href="index.html" class="header-link">&#9664; MENU</a>
+<div class="container">
+  <div class="title">SETTINGS <span>// KKE OPTIONS</span></div>
+  <div class="subtitle">Tune controls, audio and music.</div>
+
+  <div class="section">
+    <h3>CONTROLS</h3>
+    <div class="rebind-grid"><div class="rebind-col p1" id="p1Col"><h4>PLAYER 1</h4></div><div class="rebind-col p2" id="p2Col"><h4>PLAYER 2</h4></div></div>
+  </div>
+
+  <div class="section">
+    <h3>AUDIO</h3>
+    <div class="row"><span>Crowd Noise</span><button class="toggle-btn" id="audioToggle">ON</button></div>
+    <div class="row"><span>Entrances</span><button class="toggle-btn" id="entranceToggle">ON</button></div>
+  </div>
+
+  <div class="section">
+    <h3>MUSIC</h3>
+    <div class="row"><span>Background Music</span><button class="toggle-btn" id="musicToggle">ON</button></div>
+  </div>
+
+  <div class="btn-row"><a href="index.html" class="btn primary">BACK TO MENU</a></div>
+</div>
+<div id="credits">Music: TheFatRat &middot; tn-shi &middot; azali</div>
+
+<script src="kke-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var K = window.KKE;
+  if (!K) return;
+  if (K.isMobile()) document.body.classList.add('touch');
+
+  var save = K.loadSave();
+  var crowdNoise = save.crowdNoise !== false;
+  var musicEnabled = save.musicEnabled !== false;
+  var entrancesEnabled = save.entrancesEnabled !== undefined ? save.entrancesEnabled : true;
+
+  /* ---- Keymaps (persisted separately, read by game.html) ---- */
+  var defaultKeymaps = { p1: { up:'KeyW', down:'KeyS', left:'KeyA', right:'KeyD', sprint:'ShiftLeft', punch:'KeyF', grapple:'KeyG', finisher:'KeyR', interact:'KeyV' }, p2: { up:'ArrowUp', down:'ArrowDown', left:'ArrowLeft', right:'ArrowRight', sprint:'ShiftRight', punch:'Slash', grapple:'Period', finisher:'Comma', interact:'KeyM' } };
+  var KEYMAP_KEY = 'kke_keymaps_v44';
+  var stored = null; try { stored = JSON.parse(localStorage.getItem(KEYMAP_KEY) || 'null'); } catch (e) {}
+  var keymaps = stored ? { p1: Object.assign({}, defaultKeymaps.p1, stored.p1 || {}), p2: Object.assign({}, defaultKeymaps.p2, stored.p2 || {}) } : { p1: Object.assign({}, defaultKeymaps.p1), p2: Object.assign({}, defaultKeymaps.p2) };
+  function persistKeymaps() { try { localStorage.setItem(KEYMAP_KEY, JSON.stringify(keymaps)); } catch (e) {} }
+
+  var labels = { up:'Move Up', down:'Move Down', left:'Move Left', right:'Move Right', sprint:'Sprint', punch:'Punch', grapple:'Grapple', finisher:'Finisher', interact:'Climb/Interact' };
+  function fmt(code) { if (!code) return 'None'; var s = code.replace('Key','').replace('Arrow','').replace('Digit',''); if (s === 'ShiftLeft') return 'L-Shift'; if (s === 'ShiftRight') return 'R-Shift'; if (s === 'Slash') return '/'; if (s === 'Period') return '.'; if (s === 'Comma') return ','; return s.toUpperCase(); }
+
+  var listening = null;
+  function buildRebind() {
+    ['p1', 'p2'].forEach(function (player) {
+      var col = document.getElementById(player + 'Col');
+      // keep header
+      var header = col.querySelector('h4');
+      col.innerHTML = ''; col.appendChild(header);
+      Object.keys(keymaps[player]).forEach(function (action) {
+        var row = document.createElement('div'); row.className = 'row';
+        row.innerHTML = '<span>' + labels[action] + '</span><span><span class="key-label" data-p="' + player + '" data-a="' + action + '">' + fmt(keymaps[player][action]) + '</span><button class="rebind-btn" data-p="' + player + '" data-a="' + action + '">REBIND</button></span>';
+        col.appendChild(row);
+      });
+      var reset = document.createElement('button'); reset.className = 'reset-btn'; reset.textContent = 'RESET ' + player.toUpperCase();
+      reset.addEventListener('click', function () { keymaps[player] = Object.assign({}, defaultKeymaps[player]); persistKeymaps(); buildRebind(); });
+      col.appendChild(reset);
+    });
+    document.querySelectorAll('.rebind-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        listening = { player: b.dataset.p, action: b.dataset.a, btn: b };
+        b.textContent = 'PRESS KEY...'; b.classList.add('listening');
+      });
+    });
+  }
+  window.addEventListener('keydown', function (e) {
+    if (!listening) return;
+    e.preventDefault();
+    var newKey = e.code;
+    var conflict = Object.keys(keymaps[listening.player]).find(function (k) { return keymaps[listening.player][k] === newKey && k !== listening.action; });
+    if (conflict) {
+      var span = listening.btn.previousElementSibling;
+      var msg = document.createElement('span'); msg.className = 'conflict'; msg.textContent = 'In use by ' + labels[conflict] + '!';
+      span.parentElement.appendChild(msg); setTimeout(function () { msg.remove(); }, 1800);
+      listening.btn.textContent = 'REBIND'; listening.btn.classList.remove('listening'); listening = null; return;
+    }
+    keymaps[listening.player][listening.action] = newKey; persistKeymaps();
+    document.querySelector('.key-label[data-p="' + listening.player + '"][data-a="' + listening.action + '"]').textContent = fmt(newKey);
+    listening.btn.textContent = 'REBIND'; listening.btn.classList.remove('listening'); listening = null;
+  });
+
+  /* ---- Toggles ---- */
+  function setToggle(el, on) { el.classList.toggle('on', on); el.textContent = on ? 'ON' : 'OFF'; }
+  var audioToggle = document.getElementById('audioToggle');
+  var entranceToggle = document.getElementById('entranceToggle');
+  var musicToggle = document.getElementById('musicToggle');
+  setToggle(audioToggle, crowdNoise); setToggle(entranceToggle, entrancesEnabled); setToggle(musicToggle, musicEnabled);
+  audioToggle.addEventListener('click', function () { crowdNoise = !crowdNoise; setToggle(audioToggle, crowdNoise); save.crowdNoise = crowdNoise; K.persistSave(save); });
+  entranceToggle.addEventListener('click', function () { entrancesEnabled = !entrancesEnabled; setToggle(entranceToggle, entrancesEnabled); save.entrancesEnabled = entrancesEnabled; K.persistSave(save); });
+  musicToggle.addEventListener('click', function () {
+    musicEnabled = !musicEnabled; setToggle(musicToggle, musicEnabled); save.musicEnabled = musicEnabled; K.persistSave(save);
+    if (musicEnabled) K.startMenuMusic(true); else K.stopMenuMusic();
+  });
+
+  buildRebind();
+
+  /* menu music */
+  K.unlockAudio();
+  var started = false; function go() { if (started) return; started = true; K.startMenuMusic(musicEnabled); window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); }
+  window.addEventListener('pointerdown', go); window.addEventListener('keydown', go);
+})();
+</script>
+</body>
+</html>

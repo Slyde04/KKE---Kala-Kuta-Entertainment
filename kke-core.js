@@ -34,13 +34,11 @@
   // 1.4 + 4.0 + (walk ~3s) + 13.0 + 3.5  ~=  25s per wrestler
 
   /* ---------------- Music & Audio config ---------------- */
+  /* Menus only play "Totally Realistic" (guitar, by azali). Entrance themes are untouched. */
   var MUSIC_TRACKS = [
-    { id: "unity", name: "Unity", url: "unity.mp3" },
-    { id: "voidside", name: "VOIDSIDE", url: "VOIDSIDE.mp3" },
-    { id: "totallyrealistic", name: "TotallyRealistic", url: "TotallyRealistic.mp3" },
-    { id: "synthesis", name: "Synthesis", url: "Synthesis.mp3" }
+    { id: "totallyrealistic", name: "Totally Realistic", url: "TotallyRealistic.mp3" }
   ];
-  var MENU_TRACKS = ["unity.mp3", "VOIDSIDE.mp3", "TotallyRealistic.mp3", "Synthesis.mp3"];
+  var MENU_TRACKS = ["TotallyRealistic.mp3"];
 
   /* ---------------- Save system ---------------- */
   var SAVE_KEY = "kke_save_v44";
@@ -150,8 +148,10 @@
       var lm = new THREE.Mesh(new THREE.CylinderGeometry(lR * 0.8, lR, lL, 14), skinMat); lm.position.y = -lL / 2; lm.castShadow = true; mp.add(lm);
       var st = new THREE.Mesh(new THREE.CylinderGeometry(lR * 1.08, lR * 1.08, 0.14, 14), accentMat); st.position.y = -0.06; mp.add(st);
       var ep = new THREE.Object3D(); ep.position.y = -lL; mp.add(ep);
-      if (isLeg) { var f = new THREE.Mesh(new THREE.BoxGeometry(lR * 2.2, lR * 1.3, lR * 3), bootMat); f.position.set(0, -lL - lR * 0.5, lR * 0.9); f.castShadow = true; ep.add(f); }
-      else { var h = new THREE.Mesh(new THREE.BoxGeometry(lR * 2.3, lR * 2.3, lR * 1.1), skinMat); h.position.y = -lL - lR * 1.1; h.castShadow = true; ep.add(h); }
+      /* endPivot already sits at the wrist/ankle (y = -lL in midPivot space),
+         so hands/feet are positioned relative to it — NOT offset by -lL again. */
+      if (isLeg) { var f = new THREE.Mesh(new THREE.BoxGeometry(lR * 2.2, lR * 1.3, lR * 3), bootMat); f.position.set(0, -lR * 0.5, lR * 0.9); f.castShadow = true; ep.add(f); }
+      else { var h = new THREE.Mesh(new THREE.BoxGeometry(lR * 2.3, lR * 2.3, lR * 1.1), skinMat); h.position.y = -lR * 0.9; h.castShadow = true; ep.add(h); }
       return { rootPivot: rp, upperMesh: um, midPivot: mp, lowerMesh: lm, endPivot: ep, upperLen: uL, lowerLen: lL };
     }
     var aUL = 0.62 * ((config.scale && config.scale.armLen) || 1), aLL = 0.58 * ((config.scale && config.scale.armLen) || 1);
@@ -246,13 +246,20 @@
     return ring;
   }
   function buildBarricades() {
+    /* Barricades leave a gap (|x| < 3) on the north & south sides so wrestlers
+       walk THROUGH the opening on the entrance ramps instead of clipping the fence. */
     var group = new THREE.Group();
-    var mat = new THREE.MeshStandardMaterial({ color: 0x555555 });
-    var north = new THREE.Mesh(new THREE.BoxGeometry(32, 1.5, 0.2), mat); north.position.set(0, 0.75, -16);
-    var south = north.clone(); south.position.set(0, 0.75, 16);
-    var east = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.5, 32), mat); east.position.set(16, 0.75, 0);
-    var west = east.clone(); west.position.set(-16, 0.75, 0);
-    group.add(north, south, east, west);
+    var mat = new THREE.MeshStandardMaterial({ color: 0x555555, roughness: 0.6, metalness: 0.3 });
+    var stripeMat = new THREE.MeshBasicMaterial({ color: 0xffee44 });
+    function seg(w, d, x, z) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.5, d), mat); m.position.set(x, 0.75, z); m.castShadow = true; group.add(m);
+      var s = new THREE.Mesh(new THREE.BoxGeometry(w === 0.2 ? 0.24 : w, 0.08, d === 0.2 ? 0.24 : d), stripeMat); s.position.set(x, 1.2, z); group.add(s);
+    }
+    // north & south: two segments each, leaving a 6-unit gap centred on the ramps
+    seg(13, 0.2, -9.5, -16); seg(13, 0.2, 9.5, -16);
+    seg(13, 0.2, -9.5, 16); seg(13, 0.2, 9.5, 16);
+    // east & west: solid
+    seg(0.2, 32, 16, 0); seg(0.2, 32, -16, 0);
     return group;
   }
   function buildEntranceArea() {
@@ -269,22 +276,64 @@
     return group;
   }
   function buildCrowd(scene, store) {
-    var rings = [{ radius: 20, count: 36, yS: 0.6, scale: 3.5 }, { radius: 23, count: 44, yS: 1.2, scale: 4.0 }, { radius: 26, count: 52, yS: 1.8, scale: 4.8 }, { radius: 29, count: 60, yS: 2.5, scale: 5.5 }];
+    /* Higher-quality crowd: tiered stands with riser geometry, varied shirt colors,
+       varied skin tones, arms (some raised, cheering), and slight per-person rotation. */
+    var rings = [
+      { radius: 20, count: 40, yS: 0.6, scale: 0.95 },
+      { radius: 23, count: 48, yS: 1.3, scale: 1.0 },
+      { radius: 26, count: 56, yS: 2.0, scale: 1.05 },
+      { radius: 29, count: 64, yS: 2.8, scale: 1.1 }
+    ];
+    // stands (dark risers under each ring of fans)
+    var riserMat = new THREE.MeshStandardMaterial({ color: 0x14141f, roughness: 0.95 });
+    rings.forEach(function (ring) {
+      var riser = new THREE.Mesh(new THREE.CylinderGeometry(ring.radius + 1.4, ring.radius + 1.4, 0.5, 48, 1, true), riserMat);
+      riser.position.y = ring.yS + 0.25;
+      scene.add(riser);
+      var floor = new THREE.Mesh(new THREE.RingGeometry(ring.radius - 1.4, ring.radius + 1.4, 48), riserMat);
+      floor.rotation.x = -Math.PI / 2; floor.position.y = ring.yS + 0.5;
+      scene.add(floor);
+    });
+    var shirtHues = [0.0, 0.05, 0.12, 0.3, 0.55, 0.6, 0.65, 0.85];
+    var skinTones = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac, 0x5c3a21];
+    var hairColors = [0x1a1208, 0x3b2a14, 0x6b4a24, 0x0d0d0d, 0x777777];
     rings.forEach(function (ring) {
       for (var i = 0; i < ring.count; i++) {
-        var angle = (i / ring.count) * Math.PI * 2 + (Math.random() - 0.5) * 0.15;
-        var r = ring.radius + (Math.random() - 0.5) * 2;
+        var angle = (i / ring.count) * Math.PI * 2 + (Math.random() - 0.5) * 0.12;
+        var r = ring.radius + (Math.random() - 0.5) * 1.6;
         var x = Math.cos(angle) * r, z = Math.sin(angle) * r;
-        if (Math.abs(x) < 8 && Math.abs(z) > 7) continue;
+        if (Math.abs(x) < 8 && Math.abs(z) > 7) continue; // keep the entrance aisles clear
         var g = new THREE.Group();
-        var mat = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(Math.random() * 0.15, 0.15, 0.65 + Math.random() * 0.2), roughness: 0.8 });
-        var body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.0, 0.5), mat); body.position.y = -0.25; body.castShadow = true;
-        var headMat = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.1, 0.5, 0.5 + Math.random() * 0.2), roughness: 0.6 });
-        var head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), headMat); head.position.y = 0.5;
-        g.add(body); g.add(head);
-        g.position.set(x, ring.yS + 0.75, z); g.lookAt(0, g.position.y, 0);
-        var s = ring.scale / 4 + Math.random() * 0.2; g.scale.setScalar(s);
-        g.userData = { baseScale: s, baseY: ring.yS + 0.75, phase: Math.random() * Math.PI * 2 };
+        var hue = shirtHues[Math.floor(Math.random() * shirtHues.length)] + (Math.random() - 0.5) * 0.04;
+        var shirtMat = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(hue, 0.45 + Math.random() * 0.3, 0.28 + Math.random() * 0.3), roughness: 0.85 });
+        var skinMat = new THREE.MeshStandardMaterial({ color: skinTones[Math.floor(Math.random() * skinTones.length)], roughness: 0.7 });
+        var hairMat = new THREE.MeshStandardMaterial({ color: hairColors[Math.floor(Math.random() * hairColors.length)], roughness: 0.9 });
+        // torso
+        var body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.85, 0.4), shirtMat); body.position.y = 0.42;
+        g.add(body);
+        // head + hair cap
+        var head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8), skinMat); head.position.y = 1.06; g.add(head);
+        var hair = new THREE.Mesh(new THREE.SphereGeometry(0.215, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat); hair.position.y = 1.09; g.add(hair);
+        // arms — some raised (cheering), some down
+        var raised = Math.random() < 0.45;
+        [-1, 1].forEach(function (side) {
+          var arm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.62, 0.13), Math.random() < 0.5 ? shirtMat : skinMat);
+          if (raised) { arm.position.set(side * 0.42, 0.95, 0); arm.rotation.z = side * 0.35; }
+          else { arm.position.set(side * 0.4, 0.45, 0); arm.rotation.z = side * 0.12; }
+          g.add(arm);
+        });
+        // legs (seated look: short stubs)
+        [-1, 1].forEach(function (side) {
+          var leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.35, 0.2), new THREE.MeshStandardMaterial({ color: 0x1c1c28, roughness: 0.9 }));
+          leg.position.set(side * 0.17, -0.12, 0.08);
+          g.add(leg);
+        });
+        g.position.set(x, ring.yS + 0.5, z);
+        g.lookAt(0, g.position.y, 0);
+        g.rotation.y += (Math.random() - 0.5) * 0.3;
+        var s = ring.scale * (0.9 + Math.random() * 0.25);
+        g.scale.setScalar(s);
+        g.userData = { baseScale: s, baseY: ring.yS + 0.5, phase: Math.random() * Math.PI * 2, raised: raised };
         scene.add(g); if (store) store.push(g);
       }
     });
@@ -295,6 +344,26 @@
   function createTableMesh() { var g = new THREE.Group(); var m = new THREE.MeshStandardMaterial({ color: 0x8B4513, roughness: 0.8 }); var top = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 1.4), m); top.position.y = 0.8; top.castShadow = true; g.add(top); [[-1.0, -0.6], [1.0, -0.6], [-1.0, 0.6], [1.0, 0.6]].forEach(function (p) { var x = p[0], z = p[1]; var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.8, 8), m); leg.position.set(x, 0.4, z); leg.castShadow = true; g.add(leg); }); g.userData.baseY = RING_FLOOR_Y; return g; }
   function createBrokenTableMesh() { var g = new THREE.Group(); var m = new THREE.MeshStandardMaterial({ color: 0x8B4513, roughness: 0.8 }); var h1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 1.4), m); h1.position.set(-0.5, 0.1, 0); h1.rotation.z = 0.3; h1.castShadow = true; g.add(h1); var h2 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 1.4), m); h2.position.set(0.5, 0.05, 0); h2.rotation.z = -0.2; h2.castShadow = true; g.add(h2); [[-0.7, 0.4, 0.5], [0.8, -0.3, -0.3]].forEach(function (p) { var x = p[0], z = p[1], r = p[2]; var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 8), m); leg.position.set(x, 0.2, z); leg.rotation.z = r; g.add(leg); }); g.userData.baseY = RING_FLOOR_Y; return g; }
   function createKendoMesh() { var m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }); var mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 8), m); mesh.userData.baseY = RING_FLOOR_Y; return mesh; }
+  function createBatMesh() {
+    var g = new THREE.Group();
+    var wood = new THREE.MeshStandardMaterial({ color: 0xb5813f, roughness: 0.6 });
+    var barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.045, 0.85, 10), wood); barrel.position.y = 0.45; barrel.castShadow = true; g.add(barrel);
+    var handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 8), wood); handle.position.y = -0.15; g.add(handle);
+    var knob = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 8), wood); knob.position.y = -0.33; g.add(knob);
+    var tape = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.2, 8), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 })); tape.position.y = -0.1; g.add(tape);
+    g.userData.baseY = RING_FLOOR_Y;
+    return g;
+  }
+  function createLadderMesh() {
+    var g = new THREE.Group();
+    var metal = new THREE.MeshStandardMaterial({ color: 0xaaaaaa, metalness: 0.75, roughness: 0.3 });
+    var railGeo = new THREE.BoxGeometry(0.08, 2.6, 0.14);
+    [-0.35, 0.35].forEach(function (x) { var rail = new THREE.Mesh(railGeo, metal); rail.position.set(x, 1.3, 0); rail.castShadow = true; g.add(rail); });
+    for (var i = 0; i < 7; i++) { var rung = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 0.12), metal); rung.position.set(0, 0.3 + i * 0.36, 0); rung.castShadow = true; g.add(rung); }
+    g.rotation.x = -0.12; // leaned look when placed
+    g.userData.baseY = RING_FLOOR_Y;
+    return g;
+  }
 
   /* ---------------- Input (controller) ---------------- */
   function createController(rig, input) {
@@ -489,6 +558,7 @@
     buildRing: buildRing, buildBarricades: buildBarricades, buildEntranceArea: buildEntranceArea, buildCrowd: buildCrowd, createKKEEmblem: createKKEEmblem,
     // weapons
     createChairMesh: createChairMesh, createTableMesh: createTableMesh, createBrokenTableMesh: createBrokenTableMesh, createKendoMesh: createKendoMesh,
+    createBatMesh: createBatMesh, createLadderMesh: createLadderMesh,
     // input
     createController: createController, createAIInput: createAIInput,
     // music

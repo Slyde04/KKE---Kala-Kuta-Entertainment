@@ -58,6 +58,18 @@
   </div>
 
   <div class="section">
+    <h3>MOBILE MODE</h3>
+    <div class="row"><span>Touch controls &amp; single-player</span>
+      <span>
+        <button class="toggle-btn" id="mobileAuto" data-val="auto">AUTO</button>
+        <button class="toggle-btn" id="mobileOn" data-val="on">FORCE ON</button>
+        <button class="toggle-btn" id="mobileOff" data-val="off">FORCE OFF</button>
+      </span>
+    </div>
+    <div class="row" style="font-size:13px; color:#888; border-bottom:none;">Auto detects touchscreens automatically. Force it if detection gets it wrong on your device.</div>
+  </div>
+
+  <div class="section">
     <h3>AUDIO</h3>
     <div class="row"><span>Crowd Noise</span><button class="toggle-btn" id="audioToggle">ON</button></div>
     <div class="row"><span>Entrances</span><button class="toggle-btn" id="entranceToggle">ON</button></div>
@@ -145,6 +157,18 @@
   musicToggle.addEventListener('click', function () {
     musicEnabled = !musicEnabled; setToggle(musicToggle, musicEnabled); save.musicEnabled = musicEnabled; K.persistSave(save);
     if (musicEnabled) K.startMenuMusic(true); else K.stopMenuMusic();
+  });
+
+  /* ---- Mobile mode override (auto / force on / force off) ---- */
+  var mobileOverride = save.mobileModeOverride || 'auto';
+  var mobileBtns = { auto: document.getElementById('mobileAuto'), on: document.getElementById('mobileOn'), off: document.getElementById('mobileOff') };
+  function refreshMobileBtns() { for (var k in mobileBtns) mobileBtns[k].classList.toggle('on', k === mobileOverride); }
+  refreshMobileBtns();
+  Object.keys(mobileBtns).forEach(function (key) {
+    mobileBtns[key].addEventListener('click', function () {
+      mobileOverride = key; save.mobileModeOverride = key; K.persistSave(save); refreshMobileBtns();
+      document.body.classList.toggle('touch', K.isMobile());
+    });
   });
 
   buildRebind();

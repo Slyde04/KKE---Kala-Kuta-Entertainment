@@ -42,7 +42,7 @@
 
   /* ---------------- Save system ---------------- */
   var SAVE_KEY = "kke_save_v44";
-  var defaultSave = { musicEnabled: true, currentMusicId: "unity", crowdNoise: true, entrancesEnabled: true, touchEnabled: false, customWrestlers: [], selectedBuilder: null };
+  var defaultSave = { musicEnabled: true, currentMusicId: "unity", crowdNoise: true, entrancesEnabled: true, mobileModeOverride: "auto", customWrestlers: [], selectedBuilder: null };
   function loadSave() { try { return Object.assign({}, defaultSave, (JSON.parse(localStorage.getItem(SAVE_KEY)) || {})); } catch (e) { return Object.assign({}, defaultSave); } }
   function persistSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
 
@@ -381,7 +381,8 @@
         var speed = sprint ? SPRINT_SPEED : WALK_SPEED;
         var pos = this.rig.root.position;
         this.isOutside = Math.abs(pos.x) > RING_HALF || Math.abs(pos.z) > RING_HALF;
-        if (this.isOutside) speed = OUTSIDE_SPEED;
+        /* Outside the ring now uses the same walk/sprint speeds as inside instead
+           of being locked to the old flat OUTSIDE_SPEED crawl. */
         if (moving) { this.rig.root.position.addScaledVector(move, speed * dt); this.facing = lerpAngle(this.facing, Math.atan2(move.x, move.z), 1 - Math.pow(0.0001, dt)); this.rig.root.rotation.y = this.facing; }
         this.wasMoving = moving;
         return { moving: moving, sprint: sprint, outside: this.isOutside, moveVec: move };
@@ -485,34 +486,60 @@
   }
 
   /* ---------------- Menu music ---------------- */
-  /* One random track plays in the menus. We remember which track in
-     sessionStorage so moving between menu pages keeps the SAME track
-     (it restarts from 0 on navigation, but stays the same song). */
+  /* One random track plays in the menus. We remember which track AND its
+     playback position in sessionStorage so moving between menu pages resumes
+     seamlessly (no cutoff, no resync). */
   var MUSIC_TRACK_KEY = "kke_music_track_v44";
-  var menuMusic = null, menuMusicReady = false;
+  var MUSIC_TIME_KEY = "kke_music_time_v44";
+  var menuMusic = null;
   function pickTrack() {
     var t = null;
     try { t = sessionStorage.getItem(MUSIC_TRACK_KEY); } catch (e) {}
     if (!t || MENU_TRACKS.indexOf(t) < 0) { t = MENU_TRACKS[Math.floor(Math.random() * MENU_TRACKS.length)]; try { sessionStorage.setItem(MUSIC_TRACK_KEY, t); } catch (e) {} }
     return t;
   }
+  function savePlaybackTime() {
+    if (menuMusic && !menuMusic.paused) {
+      try { sessionStorage.setItem(MUSIC_TIME_KEY, String(menuMusic.currentTime)); } catch (e) {}
+    }
+  }
+  function getSavedTime() {
+    try { var v = sessionStorage.getItem(MUSIC_TIME_KEY); return v ? parseFloat(v) : 0; } catch (e) { return 0; }
+  }
   function startMenuMusic(enabled) {
     if (!enabled) return;
     if (menuMusic && !menuMusic.paused) return;
     try {
       var url = pickTrack();
-      var a = new Audio(url); a.loop = true; a.volume = 0.45; a.play().then(function () { menuMusic = a; }).catch(function () { menuMusic = null; });
+      var savedTime = getSavedTime();
+      var a = new Audio(url); a.loop = true; a.volume = 0.45;
+      if (savedTime > 0.5) a.currentTime = savedTime;
+      a.play().then(function () { menuMusic = a; }).catch(function () { menuMusic = null; });
     } catch (e) { menuMusic = null; }
   }
-  function stopMenuMusic() { if (menuMusic) { try { menuMusic.pause(); } catch (e) {} menuMusic = null; } }
+  function stopMenuMusic() {
+    savePlaybackTime();
+    if (menuMusic) { try { menuMusic.pause(); } catch (e) {} menuMusic = null; }
+  }
+  /* Save position periodically so a tab-close or accidental navigation preserves it. */
+  global.addEventListener('beforeunload', savePlaybackTime);
   /* Unlock audio on first user gesture (autoplay policy). */
   var audioUnlocked = false;
   function unlockAudio() { if (audioUnlocked) return; audioUnlocked = true; try { var ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) {} }
   global.addEventListener('pointerdown', unlockAudio, { once: true });
   global.addEventListener('keydown', unlockAudio, { once: true });
 
-  /* ---------------- Mobile detection ---------------- */
+  /* ---------------- Mobile detection ----------------
+     Checks the settings override first (force on/off from the settings page);
+     falls back to real auto-detection (touch capability + small screen) when
+     left on "auto". Every page calls this same function, so the override just
+     works everywhere without per-page wiring. */
   function isMobile() {
+    try {
+      var s = loadSave();
+      if (s.mobileModeOverride === 'on') return true;
+      if (s.mobileModeOverride === 'off') return false;
+    } catch (e) {}
     var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
     var small = window.innerWidth < 900;
     return touch && small;

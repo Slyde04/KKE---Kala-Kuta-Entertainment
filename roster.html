@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KKE — Roster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Teko:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --p1-color: #ff4466; --p2-color: #44aaff; --accent: #ffee44; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { overflow:auto; min-height:100vh; background:#08080f; font-family:'Rajdhani',sans-serif; color:#fff; user-select:none; -webkit-user-select:none; }
+  .vignette { position:fixed; inset:0; background:radial-gradient(circle, transparent 30%, rgba(0,0,0,0.85) 100%); pointer-events:none; z-index:1; }
+  .container { position:relative; z-index:2; max-width:1000px; margin:0 auto; padding:40px 20px 90px; }
+  .title { font-family:'Teko',sans-serif; font-size:56px; color:#fff; line-height:1; margin-bottom:4px; text-transform:uppercase; }
+  .title span { color:var(--accent); }
+  .subtitle { color:#888; letter-spacing:2px; margin-bottom:22px; }
+  .layout { display:flex; gap:24px; align-items:flex-start; }
+  .grid { flex:1; display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:14px; align-content:start; }
+  .card { background:rgba(15,15,25,0.7); border:2px solid #333; border-radius:8px; padding:14px; cursor:pointer; transition:all 0.15s; }
+  .card:hover, .card.selected { border-color:var(--accent); background:rgba(255,238,68,0.10); transform:translateY(-2px); box-shadow:0 0 18px rgba(255,238,68,0.25); }
+  .card .cname { font-family:'Teko',sans-serif; font-size:26px; line-height:1; }
+  .card .crating { font-size:15px; color:var(--accent); margin-top:5px; }
+  .card .cdot { display:flex; gap:5px; margin-top:8px; }
+  .card .d { width:14px; height:14px; border-radius:50%; border:1px solid #000; }
+  .preview-pane { width:300px; flex:0 0 300px; position:sticky; top:20px; }
+  .preview-pane canvas { width:100%; height:360px; display:block; border:2px solid #333; border-radius:8px; background:#0c0c18; }
+  .preview-name { font-family:'Teko',sans-serif; font-size:30px; text-align:center; margin-top:8px; line-height:1; }
+  .preview-rating { text-align:center; color:var(--accent); font-size:16px; }
+  .btn-row { margin-top:26px; display:flex; justify-content:flex-end; }
+  .btn { font-family:'Teko',sans-serif; font-size:28px; padding:6px 26px; cursor:pointer; border:2px solid #555; background:transparent; color:#aaa; transition:all 0.15s; border-radius:5px; text-decoration:none; }
+  .btn:hover { border-color:#fff; color:#fff; }
+  .btn.primary { border-color:var(--accent); color:var(--accent); }
+  .btn.primary:hover { background:var(--accent); color:#000; }
+  .header-link { position:fixed; top:16px; left:20px; z-index:5; font-family:'Teko',sans-serif; font-size:22px; color:var(--accent); text-decoration:none; }
+  #footer { position:fixed; bottom:0; left:0; right:0; z-index:3; display:flex; justify-content:space-between; align-items:center; padding:8px 16px; pointer-events:none; }
+  #footer > * { pointer-events:auto; }
+  .yt { display:inline-flex; align-items:center; gap:6px; background:#ff0033; color:#fff; text-decoration:none; font-weight:700; font-size:14px; padding:6px 14px; border-radius:20px; box-shadow:0 0 14px rgba(255,0,51,0.4); transition:transform 0.15s; }
+  .yt:hover { transform:scale(1.06); }
+  .yt svg { width:18px; height:18px; }
+  #credits { font-size:11px; color:#777; text-align:right; line-height:1.4; }
+  body.touch .layout { flex-direction:column; }
+  body.touch .preview-pane { width:100%; flex-basis:auto; position:relative; top:0; }
+</style>
+</head>
+<body>
+<div class="vignette"></div>
+<a href="index.html" class="header-link">&#9664; MENU</a>
+<div class="container">
+  <div class="title">ROSTER <span>// KKE SUPERSTARS</span></div>
+  <div class="subtitle">Tap a superstar to preview them.</div>
+  <div class="layout">
+    <div class="grid" id="grid"></div>
+    <div class="preview-pane">
+      <canvas id="previewCanvas" width="300" height="360"></canvas>
+      <div class="preview-name" id="previewName">—</div>
+      <div class="preview-rating" id="previewRating"></div>
+    </div>
+  </div>
+  <div class="btn-row"><a href="index.html" class="btn primary">BACK TO MENU</a></div>
+</div>
+<div id="footer">
+  <a class="yt" href="https://www.youtube.com/@thekutamc" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/></svg>@thekutamc</a>
+  <div id="credits">Music: TheFatRat &middot; tn-shi &middot; azali</div>
+</div>
+
+<script src="https://unpkg.com/three@0.150.1/build/three.min.js"></script>
+<script src="kke-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var K = window.KKE, THREE = K.THREE;
+  if (!K) return;
+  if (K.isMobile()) document.body.classList.add('touch');
+  var save = K.loadSave();
+  K.refreshCustomWrestlers();
+  var roster = K.getFullRoster();
+
+  function colorVal(c) { if (c == null) return '#444'; if (c instanceof THREE.Texture) return '#fff'; return '#' + c.toString(16).padStart(6, '0'); }
+
+  var grid = document.getElementById('grid');
+  var selectedIndex = 0;
+  roster.forEach(function (w, i) {
+    var card = document.createElement('div');
+    card.className = 'card' + (i === 0 ? ' selected' : '');
+    card.dataset.index = i;
+    if (w.name === 'RANDOM') card.innerHTML = '<div class="cname">RANDOM</div><div class="crating">???</div>';
+    else {
+      var skin = w.colors && w.colors.skin, tr = w.colors && w.colors.trunks, ac = w.colors && w.colors.accent;
+      card.innerHTML = '<div class="cname">' + w.name + '</div><div class="crating">' + (w.rating || '?') + '</div>' +
+        '<div class="cdot"><span class="d" style="background:' + colorVal(skin) + '"></span><span class="d" style="background:' + colorVal(tr) + '"></span><span class="d" style="background:' + colorVal(ac) + '"></span></div>';
+    }
+    card.addEventListener('click', function () { selectedIndex = i; document.querySelectorAll('.card').forEach(function (c) { c.classList.toggle('selected', c === card); }); setPreview(w); });
+    grid.appendChild(card);
+  });
+
+  /* preview renderer */
+  var canvas = document.getElementById('previewCanvas');
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(300, 360, false);
+  var scene = new THREE.Scene();
+  var cam = new THREE.PerspectiveCamera(42, 300 / 360, 0.1, 50);
+  cam.position.set(0, 1.7, 4.6); cam.lookAt(0, 1.05, 0);
+  scene.add(new THREE.AmbientLight(0x6677aa, 0.7));
+  var key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(3, 6, 4); scene.add(key);
+  scene.add(new THREE.PointLight(0xff4466, 1.2, 12)).position.set(-3, 2, 1);
+  var rim = new THREE.PointLight(0x44aaff, 1.2, 12); rim.position.set(3, 2, 1); scene.add(rim);
+  var STAND_Y = K.createWrestler(K.presetWrestlers[0]).root.position.y;
+  var current = null;
+  function setPreview(w) {
+    if (current) scene.remove(current.root);
+    current = K.createWrestler(w);
+    current.root.position.set(0, STAND_Y, 0);
+    scene.add(current.root);
+    document.getElementById('previewName').textContent = w.name;
+    document.getElementById('previewRating').textContent = w.rating ? 'RATING ' + w.rating : '';
+  }
+  setPreview(roster[0]);
+
+  var clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    var t = clock.getElapsedTime();
+    if (current) { current.root.rotation.y = t * 0.5; K.poseIdle(current, t); }
+    renderer.render(scene, cam);
+  }
+  animate();
+
+  /* menu music */
+  K.unlockAudio();
+  var started = false; function go() { if (started) return; started = true; K.startMenuMusic(save.musicEnabled !== false); window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); }
+  window.addEventListener('pointerdown', go); window.addEventListener('keydown', go);
+})();
+</script>
+</body>
+</html>

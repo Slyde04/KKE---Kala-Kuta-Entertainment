@@ -42,7 +42,7 @@
 
   /* ---------------- Save system ---------------- */
   var SAVE_KEY = "kke_save_v44";
-  var defaultSave = { musicEnabled: true, currentMusicId: "unity", crowdNoise: true, entrancesEnabled: true, mobileModeOverride: "auto", customWrestlers: [], selectedBuilder: null };
+  var defaultSave = { musicEnabled: true, currentMusicId: "unity", crowdNoise: true, entrancesEnabled: true, mobileModeOverride: "auto", musicVolume: 0.45, sfxVolume: 0.8, entranceVolume: 0.7, renderScale: 1.0, textureQuality: "sharp", effectsQuality: "medium", frameCap: "uncapped", customWrestlers: [], selectedBuilder: null };
   function loadSave() { try { return Object.assign({}, defaultSave, (JSON.parse(localStorage.getItem(SAVE_KEY)) || {})); } catch (e) { return Object.assign({}, defaultSave); } }
   function persistSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
 
@@ -396,7 +396,7 @@
     var diffMap = {
       easy: { reactionDelay: 0.8, reversalChance: 0.05, mashRate: 4, grappleAggression: 0.2, sprintChance: 0.1, decisionJitter: 0.4 },
       normal: { reactionDelay: 0.4, reversalChance: 0.25, mashRate: 8, grappleAggression: 0.5, sprintChance: 0.4, decisionJitter: 0.2 },
-      hard: { reactionDelay: 0.15, reversalChance: 0.55, mashRate: 15, grappleAggression: 0.8, sprintChance: 0.7, decisionJitter: 0.05 }
+      hard: { reactionDelay: 0.12, reversalChance: 0.65, mashRate: 18, grappleAggression: 0.9, sprintChance: 0.85, decisionJitter: 0.03 }
     };
     var p = diffMap[difficulty] || diffMap.normal;
     var style = (fighter.config && fighter.config.ai && fighter.config.ai.style) || 'allrounder';
@@ -405,14 +405,29 @@
     var pre = fighter.isP1 ? 'AI1_' : 'AI2_';
     var codes = { up: pre + 'Up', down: pre + 'Down', left: pre + 'Left', right: pre + 'Right', sprint: pre + 'Sprint', punch: pre + 'Punch', grapple: pre + 'Grapple', finisher: pre + 'Finisher', interact: pre + 'Interact' };
     function clearAIKeys() { for (var k in codes) keys[codes[k]] = false; }
-    var decisionTimer = 0, mashTimer = 0, wanderTimer = 0, reversalAttempted = false, climbCooldown = 0, weaponCooldown = 0;
+    var decisionTimer = 0, mashTimer = 0, wanderTimer = 0, reversalAttempted = false, climbCooldown = 0, weaponCooldown = 0, easyChillTimer = 0;
 
     function update(d) {
       clearAIKeys();
       if (!fighter.opponent) return;
       var me = fighter, opp = fighter.opponent;
-      decisionTimer -= d; mashTimer -= d; wanderTimer -= d; climbCooldown -= d; weaponCooldown -= d;
+      decisionTimer -= d; mashTimer -= d; wanderTimer -= d; climbCooldown -= d; weaponCooldown -= d; easyChillTimer -= d;
       if (me.state !== 'grappled') reversalAttempted = false;
+      /* Easy AI quirk: after landing a 4-hit combo, it backs off and takes a
+         breather instead of immediately going for the pin. Keeps easy mode
+         from feeling relentless even though the base stats are already soft. */
+      if (difficulty === 'easy' && easyChillTimer <= 0 && (me.comboStreak || 0) >= 4) { me.comboStreak = 0; easyChillTimer = 2.0; }
+      if (easyChillTimer > 0) {
+        var away = new THREE.Vector3().subVectors(me.rig.root.position, opp.rig.root.position); away.y = 0;
+        if (away.lengthSq() > 1e-4) {
+          var cfE = new THREE.Vector3(); me._camera.getWorldDirection(cfE); cfE.y = 0; cfE.normalize();
+          var crE = new THREE.Vector3().crossVectors(cfE, new THREE.Vector3(0, 1, 0)).normalize();
+          var fDE = away.clone().normalize().dot(cfE), rDE = away.clone().normalize().dot(crE);
+          if (fDE > 0.3) keys[codes.up] = true; else if (fDE < -0.3) keys[codes.down] = true;
+          if (rDE > 0.3) keys[codes.right] = true; else if (rDE < -0.3) keys[codes.left] = true;
+        }
+        return;
+      }
 
       var to = new THREE.Vector3().subVectors(opp.rig.root.position, me.rig.root.position); to.y = 0;
       var dist = to.length();
@@ -506,13 +521,13 @@
   function getSavedTime() {
     try { var v = sessionStorage.getItem(MUSIC_TIME_KEY); return v ? parseFloat(v) : 0; } catch (e) { return 0; }
   }
-  function startMenuMusic(enabled) {
+  function startMenuMusic(enabled, volume) {
     if (!enabled) return;
     if (menuMusic && !menuMusic.paused) return;
     try {
       var url = pickTrack();
       var savedTime = getSavedTime();
-      var a = new Audio(url); a.loop = true; a.volume = 0.45;
+      var a = new Audio(url); a.loop = true; a.volume = volume != null ? volume : 0.45;
       if (savedTime > 0.5) a.currentTime = savedTime;
       a.play().then(function () { menuMusic = a; }).catch(function () { menuMusic = null; });
     } catch (e) { menuMusic = null; }

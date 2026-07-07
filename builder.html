@@ -194,7 +194,7 @@
 
   /* menu music */
   K.unlockAudio();
-  var started = false; function go() { if (started) return; started = true; K.startMenuMusic(save.musicEnabled !== false); window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); }
+  var started = false; function go() { if (started) return; started = true; K.startMenuMusic(save.musicEnabled !== false, save.musicVolume); window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); }
   window.addEventListener('pointerdown', go); window.addEventListener('keydown', go);
 
   updateOptions(); rebuildPreview(); refreshList(); animate();

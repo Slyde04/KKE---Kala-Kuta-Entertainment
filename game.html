@@ -187,6 +187,13 @@
   var entrancesEnabled = saveState.entrancesEnabled !== undefined ? saveState.entrancesEnabled : true;
   var crowdMuted = saveState.crowdNoise === false;
   var currentMatchType = match.matchType || 'standard';
+  var sfxVolume = saveState.sfxVolume != null ? saveState.sfxVolume : 0.8;
+  var musicVolume = saveState.musicVolume != null ? saveState.musicVolume : 0.45;
+  var entranceVolume = saveState.entranceVolume != null ? saveState.entranceVolume : 0.7;
+  var renderScale = saveState.renderScale != null ? saveState.renderScale : 1.0;
+  var textureQuality = saveState.textureQuality || 'sharp';
+  var effectsQuality = saveState.effectsQuality || 'medium';
+  var frameCap = saveState.frameCap || 'uncapped';
 
   /* ---- Scene / camera / renderer ---- */
   var scene = new THREE.Scene();
@@ -194,13 +201,21 @@
   scene.fog = new THREE.Fog(0x08080f, 30, 60);
   var camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 100);
   camera.position.set(0, 9, 15);
-  /* Placeholder audio volume knobs — will be wired to the real settings tab. */
-  var sfxVolume = 0.9, musicVolume = 0.7, entranceVolume = 0.8;
-  var renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  var renderer = new THREE.WebGLRenderer({ antialias: renderScale >= 1.0 });
+  /* Render scale: renders internally at a lower pixel resolution than the CSS
+     display size, then lets the GPU upscale — the classic trick for getting
+     real FPS back on weak GPUs (this hits the GTX 730 case directly). The
+     canvas's CSS width/height stays full-screen; only the internal buffer
+     shrinks, so setSize's updateStyle flag is false throughout. */
+  function applyRendererSize() {
+    renderer.setSize(innerWidth * renderScale, innerHeight * renderScale, false);
+    renderer.domElement.style.width = innerWidth + 'px';
+    renderer.domElement.style.height = innerHeight + 'px';
+  }
+  renderer.setPixelRatio(renderScale >= 1.0 ? Math.min(devicePixelRatio, 2) : 1);
+  applyRendererSize();
+  renderer.shadowMap.enabled = effectsQuality !== 'low';
+  renderer.shadowMap.type = effectsQuality === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   document.body.appendChild(renderer.domElement);
 
   /* Self-contained mouse-drag orbit camera (no OrbitControls dependency) */
@@ -382,7 +397,7 @@
 
   /* ---- Fighter objects ---- */
   function createFighter(rig, ctrl, name, isP1, config) {
-    return { rig: rig, controller: ctrl, name: name, isP1: isP1, config: config, isAI: false, aiInput: null, standY: STAND_Y, opponent: null, attacker: null, state: 'idle', prevState: 'idle', stateTimer: 0, health: 100, momentum: 0, infernoMeter: 0, immuneTimer: 0, finisherReady: false, punchHasHit: false, reversalAttempted: false, hitstunDuration: 0, knockback: new THREE.Vector3(), poseTime: 0, punchHits: 0, knockdowns: 0, pendingKnockdown: false, climbCorner: null, climbStartY: 0, diveStartPos: new THREE.Vector3(), diveTargetPos: new THREE.Vector3(), diveArcHeight: 2.0, pinTimer: 0, pinMeter: 0.5, faintedDuration: 0, faintedByPin: false, holdingWeapon: null, ropeStartPos: new THREE.Vector3(), ropeEndPos: new THREE.Vector3(), ropeIsJump: false, enterStartPos: new THREE.Vector3(), enterEndPos: new THREE.Vector3(), _tossStartPos: new THREE.Vector3(), _tossEndPos: new THREE.Vector3(), _camera: camera };
+    return { rig: rig, controller: ctrl, name: name, isP1: isP1, config: config, isAI: false, aiInput: null, standY: STAND_Y, opponent: null, attacker: null, state: 'idle', prevState: 'idle', stateTimer: 0, health: 100, momentum: 0, infernoMeter: 0, comboStreak: 0, immuneTimer: 0, finisherReady: false, punchHasHit: false, reversalAttempted: false, hitstunDuration: 0, knockback: new THREE.Vector3(), poseTime: 0, punchHits: 0, knockdowns: 0, pendingKnockdown: false, climbCorner: null, climbStartY: 0, diveStartPos: new THREE.Vector3(), diveTargetPos: new THREE.Vector3(), diveArcHeight: 2.0, pinTimer: 0, pinMeter: 0.5, faintedDuration: 0, faintedByPin: false, holdingWeapon: null, ropeStartPos: new THREE.Vector3(), ropeEndPos: new THREE.Vector3(), ropeIsJump: false, enterStartPos: new THREE.Vector3(), enterEndPos: new THREE.Vector3(), _tossStartPos: new THREE.Vector3(), _tossEndPos: new THREE.Vector3(), _camera: camera };
   }
   var fighter1 = createFighter(wrestler1, null, p1.name, true, p1);
   var fighter2 = createFighter(wrestler2, null, p2.name, false, p2);
@@ -516,6 +531,7 @@
     hsDur = hsDur == null ? K.HITSTUN_DURATION : hsDur; bypass = !!bypass; kd = !!kd;
     if (f.immuneTimer > 0 && !bypass) return false;
     if (f.state === 'fainted') return false;
+    f.comboStreak = 0; // getting hit breaks whatever combo you were landing
     f.health = Math.max(0, f.health - amt);
     var dir = new THREE.Vector3().subVectors(f.rig.root.position, fromPos); dir.y = 0;
     if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1); dir.normalize();
@@ -603,7 +619,7 @@
               cameraShake = 0.5; crowdEvent(0.7); flashMessage(f.name + ' SLAMS ' + opp.name + ' ON TABLE!', '#ff44aa');
               if (nt.hitCount >= 8) { breakTable(nt); opp.rig.root.position.y = f.standY; flashMessage('TABLE BROKEN!', '#ff44aa'); crowdEvent(1.0); if (currentMatchType === 'table') triggerWin(f, 'TABLE BREAK!'); }
             }
-            else { var dmg = f.holdingWeapon ? f.holdingWeapon.damage : K.PUNCH_DAMAGE; if (takeDamage(opp, dmg, f.rig.root.position)) { f.momentum = Math.min(100, f.momentum + 16); if (currentMatchType === 'inferno') f.infernoMeter = Math.min(100, f.infernoMeter + dmg); f.punchHits++; cameraShake = f.holdingWeapon ? 0.4 : 0.25; crowdEvent(f.holdingWeapon ? 0.5 : 0.3); flashMessage(f.holdingWeapon ? f.name + ' WEAPON HIT!' : f.name + ' HITS!', '#ff8855'); } }
+            else { var dmg = f.holdingWeapon ? f.holdingWeapon.damage : K.PUNCH_DAMAGE; if (takeDamage(opp, dmg, f.rig.root.position)) { f.momentum = Math.min(100, f.momentum + 16); if (currentMatchType === 'inferno') f.infernoMeter = Math.min(100, f.infernoMeter + dmg); f.comboStreak = (f.comboStreak || 0) + 1; f.punchHits++; cameraShake = f.holdingWeapon ? 0.4 : 0.25; crowdEvent(f.holdingWeapon ? 0.5 : 0.3); flashMessage(f.holdingWeapon ? f.name + ' WEAPON HIT!' : f.name + ' HITS!', '#ff8855'); } }
           }
         }
         break;
@@ -616,7 +632,7 @@
         f.rig.torsoPivot.rotation.x = 0.18; f.rig.torsoPivot.position.y = 0.05; f.rig.legL.rootPivot.rotation.set(0.2, 0, 0.18); f.rig.legL.midPivot.rotation.set(0.5, 0, 0); f.rig.legR.rootPivot.rotation.set(0.2, 0, -0.18); f.rig.legR.midPivot.rotation.set(0.5, 0, 0);
         if (f.stateTimer > K.GRAPPLE_HOLD_TIME) {
           var myM = f.momentum + 8, oppM = opp.momentum + 8;
-          if (Math.random() < myM / (myM + oppM)) { takeDamage(opp, 20, f.rig.root.position, K.HITSTUN_DURATION, false, true); f.momentum = Math.min(100, f.momentum + 12); if (currentMatchType === 'inferno') f.infernoMeter = Math.min(100, f.infernoMeter + 20); cameraShake = 0.35; crowdEvent(0.6); flashMessage(f.name + ' THROWS!', '#ff8844'); }
+          if (Math.random() < myM / (myM + oppM)) { takeDamage(opp, 20, f.rig.root.position, K.HITSTUN_DURATION, false, true); f.momentum = Math.min(100, f.momentum + 12); if (currentMatchType === 'inferno') f.infernoMeter = Math.min(100, f.infernoMeter + 20); f.comboStreak = (f.comboStreak || 0) + 1; cameraShake = 0.35; crowdEvent(0.6); flashMessage(f.name + ' THROWS!', '#ff8844'); }
           else { takeDamage(f, 12, opp.rig.root.position); opp.momentum = Math.min(100, opp.momentum + 8); crowdEvent(0.3); flashMessage(opp.name + ' BREAKS FREE!', '#88aaff'); }
           setState(f, 'idle'); K.resetLimb(f.rig.armL); K.resetLimb(f.rig.armR);
         }
@@ -712,7 +728,7 @@
         if (prog4 >= 1) {
           for (var wi = 0; wi < weapons.length; wi++) { var w = weapons[wi]; if (w.type === 'table' && !w.broken && w.state === 'idle') { var wd = Math.hypot(f.rig.root.position.x - w.mesh.position.x, f.rig.root.position.z - w.mesh.position.z); if (wd < K.DIVE_TABLE_CRASH_RANGE) { breakTable(w); cameraShake = 0.8; crowdEvent(1.0); flashMessage('CRASHED THROUGH TABLE!', '#ff44aa'); if (currentMatchType === 'table') triggerWin(f, 'TABLE BREAK!'); break; } } }
           var dist6 = f.rig.root.position.distanceTo(opp.rig.root.position);
-          if (dist6 < K.DIVE_HIT_RANGE && noWeaponStates.indexOf(opp.state) < 0 && opp.state !== 'fainted') { takeDamage(opp, K.DIVE_DAMAGE, f.diveStartPos, 0.9, false, true); f.punchHits++; f.momentum = Math.min(100, f.momentum + 20); if (currentMatchType === 'inferno') f.infernoMeter = Math.min(100, f.infernoMeter + K.DIVE_DAMAGE); cameraShake = 0.6; crowdEvent(0.9); flashMessage(f.name + ' DIVING ATTACK!', '#ff44aa'); setState(f, 'idle'); }
+          if (dist6 < K.DIVE_HIT_RANGE && noWeaponStates.indexOf(opp.state) < 0 && opp.state !== 'fainted') { takeDamage(opp, K.DIVE_DAMAGE, f.diveStartPos, 0.9, false, true); f.punchHits++; f.momentum = Math.min(100, f.momentum + 20); if (currentMatchType === 'inferno') f.infernoMeter = Math.min(100, f.infernoMeter + K.DIVE_DAMAGE); f.comboStreak = (f.comboStreak || 0) + 1; cameraShake = 0.6; crowdEvent(0.9); flashMessage(f.name + ' DIVING ATTACK!', '#ff44aa'); setState(f, 'idle'); }
           else { setState(f, 'missedDive'); crowdEvent(0.3); cameraShake = 0.2; flashMessage('MISSED!', '#ff8844'); }
         }
         break;
@@ -1004,7 +1020,7 @@
     } else if (currentMatchType === 'table') {
       createWeapon('table', -4, -2); createWeapon('table', 4, 2);
     }
-    for (var i = 0; i < fighters.length; i++) { var f = fighters[i]; f.health = 100; f.momentum = 0; f.infernoMeter = 0; f.punchHits = 0; f.knockdowns = 0; f.state = 'idle'; f.stateTimer = 0; f.immuneTimer = 0; f.knockback.set(0, 0, 0); f.holdingWeapon = null; f.finisherReady = false; f.faintedByPin = false; f.pendingKnockdown = false; f.reversalAttempted = false; f.punchHasHit = false; f.pinMeter = 0.5; f.pinTimer = 0; }
+    for (var i = 0; i < fighters.length; i++) { var f = fighters[i]; f.health = 100; f.momentum = 0; f.infernoMeter = 0; f.comboStreak = 0; f.punchHits = 0; f.knockdowns = 0; f.state = 'idle'; f.stateTimer = 0; f.immuneTimer = 0; f.knockback.set(0, 0, 0); f.holdingWeapon = null; f.finisherReady = false; f.faintedByPin = false; f.pendingKnockdown = false; f.reversalAttempted = false; f.punchHasHit = false; f.pinMeter = 0.5; f.pinTimer = 0; }
     controls.enabled = true; controls._target.set(0, 1.4, 0); controls._spherical.radius = 15; controls._spherical.phi = 1.05; controls._spherical.theta = 0; controls.update();
     fighter1.rig.root.position.set(K.COMBAT_START_P1.x, fighter1.standY, K.COMBAT_START_P1.z); fighter2.rig.root.position.set(K.COMBAT_START_P2.x, fighter2.standY, K.COMBAT_START_P2.z);
     fighter1.rig.root.rotation.y = K.COMBAT_START_P1.facing; fighter2.rig.root.rotation.y = K.COMBAT_START_P2.facing;
@@ -1063,9 +1079,17 @@
 
   /* ---- Animate loop ---- */
   var lastTime = performance.now(); var clock = new THREE.Clock();
+  /* Frame cap: a soft FPS limiter — skip this frame's update+render if we're
+     ahead of schedule, but keep the rAF loop alive so it self-corrects.
+     Genuinely helps the GTX 730 avoid burning power on frames nobody sees. */
+  var frameCapMs = (frameCap === 'uncapped' || !frameCap) ? 0 : 1000 / Number(frameCap);
+  var lastRenderTime = 0;
   function animate() {
     requestAnimationFrame(animate);
-    var now = performance.now(); var dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now; var t = clock.getElapsedTime();
+    var nowRAF = performance.now();
+    if (frameCapMs > 0 && (nowRAF - lastRenderTime) < frameCapMs) return;
+    lastRenderTime = nowRAF;
+    var now = nowRAF; var dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now; var t = clock.getElapsedTime();
     pollGamepads();
     if (!isPaused) { mergeKeys(); mergeTouch(); }
     if (matchState === 'entrance') { entranceManager.update(dt); document.getElementById('skipHint').classList.add('visible'); }
@@ -1096,7 +1120,7 @@
     renderer.render(scene, camera);
   }
 
-  window.addEventListener('resize', function () { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+  window.addEventListener('resize', function () { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applyRendererSize(); });
 
   /* ---- GO ---- */
   document.getElementById('loadingScreen').classList.add('hidden');

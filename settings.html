@@ -8,32 +8,35 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Teko:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  :root { --p1-color: #ff4466; --p2-color: #44aaff; --accent: #ffee44; }
+  :root { --p1-color: #ff4466; --p2-color: #44aaff; --p3-color: #ffaa22; --p4-color: #aa66ff; --accent: #ffee44; }
   * { margin:0; padding:0; box-sizing:border-box; }
   body { overflow:auto; min-height:100vh; background:#08080f; font-family:'Rajdhani',sans-serif; color:#fff; user-select:none; -webkit-user-select:none; }
   .vignette { position:fixed; inset:0; background:radial-gradient(circle, transparent 30%, rgba(0,0,0,0.85) 100%); pointer-events:none; z-index:1; }
-  .container { position:relative; z-index:2; max-width:860px; margin:0 auto; padding:40px 20px 60px; }
+  .container { position:relative; z-index:2; max-width:900px; margin:0 auto; padding:40px 20px 60px; }
   .title { font-family:'Teko',sans-serif; font-size:56px; color:#fff; line-height:1; margin-bottom:6px; text-transform:uppercase; }
   .title span { color:var(--accent); }
   .subtitle { color:#888; letter-spacing:2px; margin-bottom:24px; }
   .section { background:rgba(15,15,25,0.7); border:2px solid #333; border-radius:8px; padding:22px; margin-bottom:20px; }
   .section h3 { font-family:'Teko',sans-serif; font-size:30px; color:var(--accent); margin-bottom:12px; }
-  .row { display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid #222; font-size:18px; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid #222; font-size:18px; gap:14px; }
   .row:last-child { border-bottom:none; }
-  .rebind-grid { display:flex; gap:40px; }
-  .rebind-col { flex:1; }
+  .row-note { font-size:13px; color:#888; padding:0 0 8px; border-bottom:none; }
+  .rebind-grid { display:flex; gap:24px; flex-wrap:wrap; }
+  .rebind-col { flex:1 1 200px; min-width:200px; }
   .rebind-col h4 { font-family:'Teko',sans-serif; font-size:26px; margin-bottom:8px; }
   .rebind-col.p1 h4 { color:var(--p1-color); }
   .rebind-col.p2 h4 { color:var(--p2-color); }
-  .key-label { font-family:'Rajdhani',monospace; background:#222; padding:2px 10px; border-radius:4px; font-weight:bold; min-width:46px; text-align:center; display:inline-block; font-size:15px; }
-  .rebind-btn { font-family:'Teko',sans-serif; font-size:16px; padding:2px 12px; cursor:pointer; border:2px solid #555; background:transparent; color:#aaa; transition:all 0.15s; border-radius:4px; margin-left:8px; }
+  .rebind-col.p3 h4 { color:var(--p3-color); }
+  .rebind-col.p4 h4 { color:var(--p4-color); }
+  .key-label { font-family:'Rajdhani',monospace; background:#222; padding:2px 10px; border-radius:4px; font-weight:bold; min-width:46px; text-align:center; display:inline-block; font-size:14px; }
+  .rebind-btn { font-family:'Teko',sans-serif; font-size:15px; padding:2px 10px; cursor:pointer; border:2px solid #555; background:transparent; color:#aaa; transition:all 0.15s; border-radius:4px; margin-left:6px; }
   .rebind-btn:hover { border-color:#fff; color:#fff; }
   .rebind-btn.listening { border-color:var(--accent); color:var(--accent); animation:pulse 0.6s infinite; }
-  .conflict { color:#ff4444; font-size:12px; margin-left:6px; }
+  .conflict { color:#ff4444; font-size:11px; margin-left:6px; }
   @keyframes pulse { 0%,100%{filter:brightness(1);} 50%{filter:brightness(1.6);} }
   .toggle-btn { font-family:'Teko',sans-serif; font-size:22px; padding:2px 16px; border:2px solid #555; background:transparent; color:#aaa; cursor:pointer; border-radius:4px; transition:all 0.15s; }
   .toggle-btn.on { border-color:var(--accent); color:var(--accent); background:rgba(255,238,68,0.12); }
-  .reset-btn { font-family:'Teko',sans-serif; font-size:18px; padding:4px 14px; border:2px solid #555; background:transparent; color:#aaa; cursor:pointer; border-radius:4px; margin-top:12px; }
+  .reset-btn { font-family:'Teko',sans-serif; font-size:17px; padding:4px 14px; border:2px solid #555; background:transparent; color:#aaa; cursor:pointer; border-radius:4px; margin-top:10px; }
   .reset-btn:hover { border-color:#fff; color:#fff; }
   .btn-row { display:flex; gap:12px; justify-content:flex-end; }
   .btn { font-family:'Teko',sans-serif; font-size:28px; padding:6px 26px; cursor:pointer; border:2px solid #555; background:transparent; color:#aaa; transition:all 0.15s; border-radius:5px; text-decoration:none; }
@@ -42,7 +45,17 @@
   .btn.primary:hover { background:var(--accent); color:#000; }
   .header-link { position:fixed; top:16px; left:20px; z-index:5; font-family:'Teko',sans-serif; font-size:22px; color:var(--accent); text-decoration:none; }
   #credits { position:fixed; bottom:6px; right:10px; font-size:11px; color:#666; z-index:3; }
-  body.touch .rebind-grid { flex-direction:column; gap:20px; }
+  body.touch .rebind-grid { flex-direction:column; }
+  .tab-bar { display:flex; gap:8px; margin-bottom:0; }
+  .tab-btn { font-family:'Teko',sans-serif; font-size:24px; letter-spacing:1px; padding:9px 26px; border:2px solid #333; border-bottom:none; background:rgba(15,15,25,0.5); color:#777; cursor:pointer; border-radius:8px 8px 0 0; transition:all 0.15s; }
+  .tab-btn:hover { color:#ccc; }
+  .tab-btn.active { border-color:var(--accent); color:var(--accent); background:rgba(255,238,68,0.08); }
+  .tab-panel { display:none; border-top:2px solid var(--accent); padding-top:20px; margin-bottom:10px; }
+  .tab-panel.active { display:block; }
+  select.select-dd { font-family:'Rajdhani',sans-serif; font-weight:600; background:#181820; color:#fff; border:2px solid #555; border-radius:4px; padding:5px 10px; font-size:15px; cursor:pointer; }
+  select.select-dd:hover { border-color:#888; }
+  .slider-row input[type=range] { flex:1; max-width:220px; accent-color:var(--accent); }
+  .slider-val { min-width:38px; text-align:right; font-family:'Rajdhani',monospace; color:var(--accent); font-weight:bold; }
 </style>
 </head>
 <body>
@@ -50,34 +63,91 @@
 <a href="index.html" class="header-link">&#9664; MENU</a>
 <div class="container">
   <div class="title">SETTINGS <span>// KKE OPTIONS</span></div>
-  <div class="subtitle">Tune controls, audio and music.</div>
+  <div class="subtitle">Tune controls, video and audio.</div>
 
-  <div class="section">
-    <h3>CONTROLS</h3>
-    <div class="rebind-grid"><div class="rebind-col p1" id="p1Col"><h4>PLAYER 1</h4></div><div class="rebind-col p2" id="p2Col"><h4>PLAYER 2</h4></div></div>
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="general">GENERAL</button>
+    <button class="tab-btn" data-tab="video">VIDEO</button>
+    <button class="tab-btn" data-tab="audio">AUDIO</button>
   </div>
 
-  <div class="section">
-    <h3>MOBILE MODE</h3>
-    <div class="row"><span>Touch controls &amp; single-player</span>
-      <span>
-        <button class="toggle-btn" id="mobileAuto" data-val="auto">AUTO</button>
-        <button class="toggle-btn" id="mobileOn" data-val="on">FORCE ON</button>
-        <button class="toggle-btn" id="mobileOff" data-val="off">FORCE OFF</button>
-      </span>
+  <div class="tab-panel active" id="tab-general">
+    <div class="section">
+      <h3>CONTROLS</h3>
+      <div class="rebind-grid">
+        <div class="rebind-col p1" id="p1Col"><h4>PLAYER 1</h4></div>
+        <div class="rebind-col p2" id="p2Col"><h4>PLAYER 2</h4></div>
+        <div class="rebind-col p3" id="p3Col"><h4>PLAYER 3</h4></div>
+        <div class="rebind-col p4" id="p4Col"><h4>PLAYER 4</h4></div>
+      </div>
     </div>
-    <div class="row" style="font-size:13px; color:#888; border-bottom:none;">Auto detects touchscreens automatically. Force it if detection gets it wrong on your device.</div>
+    <div class="section">
+      <h3>GAMEPLAY</h3>
+      <div class="row"><span>Entrances</span><button class="toggle-btn" id="entranceToggle">ON</button></div>
+      <div class="row-note">Turns the ~25s wrestler entrance sequence on or off before each match.</div>
+    </div>
+    <div class="section">
+      <h3>MOBILE MODE</h3>
+      <div class="row"><span>Touch controls &amp; single-player</span>
+        <span>
+          <button class="toggle-btn" id="mobileAuto" data-val="auto">AUTO</button>
+          <button class="toggle-btn" id="mobileOn" data-val="on">FORCE ON</button>
+          <button class="toggle-btn" id="mobileOff" data-val="off">FORCE OFF</button>
+        </span>
+      </div>
+      <div class="row-note">Auto detects touchscreens automatically. Force it if detection gets it wrong on your device.</div>
+    </div>
   </div>
 
-  <div class="section">
-    <h3>AUDIO</h3>
-    <div class="row"><span>Crowd Noise</span><button class="toggle-btn" id="audioToggle">ON</button></div>
-    <div class="row"><span>Entrances</span><button class="toggle-btn" id="entranceToggle">ON</button></div>
+  <div class="tab-panel" id="tab-video">
+    <div class="section">
+      <h3>DISPLAY &amp; PERFORMANCE</h3>
+      <div class="row"><span>Resolution / Canvas Scaling</span>
+        <select class="select-dd" id="renderScaleSel">
+          <option value="0.5">50% (Fastest)</option>
+          <option value="0.65">65%</option>
+          <option value="0.8">80%</option>
+          <option value="1">100% (Native)</option>
+        </select>
+      </div>
+      <div class="row"><span>Texture Filtering</span>
+        <select class="select-dd" id="textureQualitySel">
+          <option value="fast">Fast (Performance)</option>
+          <option value="sharp">Sharp (Quality)</option>
+        </select>
+      </div>
+      <div class="row"><span>Particle / Effect Limits</span>
+        <select class="select-dd" id="effectsQualitySel">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+      <div class="row"><span>V-Sync / Frame Cap</span>
+        <select class="select-dd" id="frameCapSel">
+          <option value="30">30 FPS</option>
+          <option value="60">60 FPS</option>
+          <option value="120">120 FPS</option>
+          <option value="uncapped">Uncapped</option>
+        </select>
+      </div>
+      <div class="row-note">On an older GPU (GTX 730-class), 50-65% scaling + Low/Medium effects + Fast filtering is the combo worth trying first.</div>
+    </div>
   </div>
 
-  <div class="section">
-    <h3>MUSIC</h3>
-    <div class="row"><span>Background Music</span><button class="toggle-btn" id="musicToggle">ON</button></div>
+  <div class="tab-panel" id="tab-audio">
+    <div class="section">
+      <h3>VOLUME</h3>
+      <div class="row slider-row"><span>Sound Effects</span><input type="range" id="sfxSlider" min="0" max="100" value="80"><span class="slider-val" id="sfxVal">80</span></div>
+      <div class="row slider-row"><span>Menu Music</span><input type="range" id="musicSlider" min="0" max="100" value="45"><span class="slider-val" id="musicVal">45</span></div>
+      <div class="row slider-row"><span>Entrance Music</span><input type="range" id="entranceSlider" min="0" max="100" value="70"><span class="slider-val" id="entranceVal">70</span></div>
+    </div>
+    <div class="section">
+      <h3>MASTER SWITCHES</h3>
+      <div class="row"><span>Crowd Noise</span><button class="toggle-btn" id="audioToggle">ON</button></div>
+      <div class="row"><span>Menu Music</span><button class="toggle-btn" id="musicToggle">ON</button></div>
+      <div class="row-note">These fully mute a channel regardless of its slider above.</div>
+    </div>
   </div>
 
   <div class="btn-row"><a href="index.html" class="btn primary">BACK TO MENU</a></div>
@@ -97,21 +167,46 @@
   var musicEnabled = save.musicEnabled !== false;
   var entrancesEnabled = save.entrancesEnabled !== undefined ? save.entrancesEnabled : true;
 
+  /* ---- Tabs ---- */
+  document.querySelectorAll('.tab-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+      document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
   /* ---- Keymaps (persisted separately, read by game.html) ---- */
-  var defaultKeymaps = { p1: { up:'KeyW', down:'KeyS', left:'KeyA', right:'KeyD', sprint:'ShiftLeft', punch:'KeyF', grapple:'KeyG', finisher:'KeyR', interact:'KeyV' }, p2: { up:'ArrowUp', down:'ArrowDown', left:'ArrowLeft', right:'ArrowRight', sprint:'ShiftRight', punch:'Slash', grapple:'Period', finisher:'Comma', interact:'KeyM' } };
+  var defaultKeymaps = {
+    p1: { up:'KeyW', down:'KeyS', left:'KeyA', right:'KeyD', sprint:'ShiftLeft', punch:'KeyF', grapple:'KeyG', finisher:'KeyR', interact:'KeyV' },
+    p2: { up:'ArrowUp', down:'ArrowDown', left:'ArrowLeft', right:'ArrowRight', sprint:'ShiftRight', punch:'Numpad4', grapple:'Numpad5', finisher:'Numpad7', interact:'Numpad1' },
+    p3: { up:'KeyT', down:'KeyG', left:'KeyF', right:'KeyH', sprint:'Space', punch:'KeyK', grapple:'KeyL', finisher:'KeyI', interact:'KeyM' },
+    p4: { up:'KeyI', down:'KeyK', left:'KeyJ', right:'KeyL', sprint:'AltRight', punch:'BracketLeft', grapple:'Backslash', finisher:'KeyP', interact:'Slash' }
+  };
   var KEYMAP_KEY = 'kke_keymaps_v44';
   var stored = null; try { stored = JSON.parse(localStorage.getItem(KEYMAP_KEY) || 'null'); } catch (e) {}
-  var keymaps = stored ? { p1: Object.assign({}, defaultKeymaps.p1, stored.p1 || {}), p2: Object.assign({}, defaultKeymaps.p2, stored.p2 || {}) } : { p1: Object.assign({}, defaultKeymaps.p1), p2: Object.assign({}, defaultKeymaps.p2) };
+  var players = ['p1', 'p2', 'p3', 'p4'];
+  var keymaps = {};
+  players.forEach(function (p) { keymaps[p] = stored ? Object.assign({}, defaultKeymaps[p], stored[p] || {}) : Object.assign({}, defaultKeymaps[p]); });
   function persistKeymaps() { try { localStorage.setItem(KEYMAP_KEY, JSON.stringify(keymaps)); } catch (e) {} }
 
   var labels = { up:'Move Up', down:'Move Down', left:'Move Left', right:'Move Right', sprint:'Sprint', punch:'Punch', grapple:'Grapple', finisher:'Finisher', interact:'Climb/Interact' };
-  function fmt(code) { if (!code) return 'None'; var s = code.replace('Key','').replace('Arrow','').replace('Digit',''); if (s === 'ShiftLeft') return 'L-Shift'; if (s === 'ShiftRight') return 'R-Shift'; if (s === 'Slash') return '/'; if (s === 'Period') return '.'; if (s === 'Comma') return ','; return s.toUpperCase(); }
+  function fmt(code) {
+    if (!code) return 'None';
+    if (code === 'ShiftLeft') return 'L-Shift'; if (code === 'ShiftRight') return 'R-Shift';
+    if (code === 'AltLeft') return 'L-Alt'; if (code === 'AltRight') return 'R-Alt';
+    if (code === 'Space') return 'Space'; if (code === 'Slash') return '/'; if (code === 'Period') return '.'; if (code === 'Comma') return ',';
+    if (code === 'BracketLeft') return '['; if (code === 'BracketRight') return ']'; if (code === 'Backslash') return '\\';
+    if (code.indexOf('Numpad') === 0) return 'NUM' + code.slice(6);
+    var s = code.replace('Key', '').replace('Arrow', '').replace('Digit', '');
+    return s.toUpperCase();
+  }
 
   var listening = null;
   function buildRebind() {
-    ['p1', 'p2'].forEach(function (player) {
+    players.forEach(function (player) {
       var col = document.getElementById(player + 'Col');
-      // keep header
       var header = col.querySelector('h4');
       col.innerHTML = ''; col.appendChild(header);
       Object.keys(keymaps[player]).forEach(function (action) {
@@ -119,7 +214,7 @@
         row.innerHTML = '<span>' + labels[action] + '</span><span><span class="key-label" data-p="' + player + '" data-a="' + action + '">' + fmt(keymaps[player][action]) + '</span><button class="rebind-btn" data-p="' + player + '" data-a="' + action + '">REBIND</button></span>';
         col.appendChild(row);
       });
-      var reset = document.createElement('button'); reset.className = 'reset-btn'; reset.textContent = 'RESET ' + player.toUpperCase();
+      var reset = document.createElement('button'); reset.className = 'reset-btn'; reset.textContent = 'RESET';
       reset.addEventListener('click', function () { keymaps[player] = Object.assign({}, defaultKeymaps[player]); persistKeymaps(); buildRebind(); });
       col.appendChild(reset);
     });
@@ -170,6 +265,31 @@
       document.body.classList.toggle('touch', K.isMobile());
     });
   });
+
+  /* ---- Video ---- */
+  var renderScaleSel = document.getElementById('renderScaleSel');
+  var textureQualitySel = document.getElementById('textureQualitySel');
+  var effectsQualitySel = document.getElementById('effectsQualitySel');
+  var frameCapSel = document.getElementById('frameCapSel');
+  renderScaleSel.value = String(save.renderScale != null ? save.renderScale : 1);
+  textureQualitySel.value = save.textureQuality || 'sharp';
+  effectsQualitySel.value = save.effectsQuality || 'medium';
+  frameCapSel.value = String(save.frameCap || 'uncapped');
+  renderScaleSel.addEventListener('change', function () { save.renderScale = Number(renderScaleSel.value); K.persistSave(save); });
+  textureQualitySel.addEventListener('change', function () { save.textureQuality = textureQualitySel.value; K.persistSave(save); });
+  effectsQualitySel.addEventListener('change', function () { save.effectsQuality = effectsQualitySel.value; K.persistSave(save); });
+  frameCapSel.addEventListener('change', function () { save.frameCap = frameCapSel.value; K.persistSave(save); });
+
+  /* ---- Audio sliders (stored 0-1, shown as 0-100) ---- */
+  function wireSlider(sliderId, valId, saveKey, defaultPct) {
+    var slider = document.getElementById(sliderId), val = document.getElementById(valId);
+    var pct = Math.round((save[saveKey] != null ? save[saveKey] : defaultPct / 100) * 100);
+    slider.value = pct; val.textContent = pct;
+    slider.addEventListener('input', function () { val.textContent = slider.value; save[saveKey] = Number(slider.value) / 100; K.persistSave(save); });
+  }
+  wireSlider('sfxSlider', 'sfxVal', 'sfxVolume', 80);
+  wireSlider('musicSlider', 'musicVal', 'musicVolume', 45);
+  wireSlider('entranceSlider', 'entranceVal', 'entranceVolume', 70);
 
   buildRebind();
 

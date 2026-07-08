@@ -181,8 +181,11 @@
   }
   var p1 = resolveConfig(match.p1);
   var p2 = resolveConfig(match.p2);
+  var playerCount = match.playerCount || 2;
+  var p3 = playerCount >= 3 ? resolveConfig(match.p3) : null;
+  var p4 = playerCount >= 4 ? resolveConfig(match.p4) : null;
   // stash back onto match for downstream reads (config, themeUrl)
-  match.p1 = p1; match.p2 = p2;
+  match.p1 = p1; match.p2 = p2; if (p3) match.p3 = p3; if (p4) match.p4 = p4;
   var saveState = K.loadSave();
   var entrancesEnabled = saveState.entrancesEnabled !== undefined ? saveState.entrancesEnabled : true;
   var crowdMuted = saveState.crowdNoise === false;
@@ -279,6 +282,15 @@
   scene.add(K.buildEntranceArea());
   var crowdSprites = [];
   K.buildCrowd(scene, crowdSprites);
+  /* Particle/effect limit: cull a fraction of the crowd sprites outright on
+     lower tiers instead of just not animating them — fewer draw calls, not
+     just fewer wobbling arms, since draw calls are what actually hurt on the
+     730. */
+  (function applyCrowdParticleLimit() {
+    var keepFrac = effectsQuality === 'low' ? 0.35 : effectsQuality === 'medium' ? 0.7 : 1.0;
+    if (keepFrac >= 1.0) return;
+    for (var ci = 0; ci < crowdSprites.length; ci++) { if ((ci % 10) / 10 >= keepFrac) crowdSprites[ci].visible = false; }
+  })();
 
   /* ---- Inferno match: flame ring around the apron ----
      Cheap billboard sprites (additive-blend, no per-flame lights) instead of a
@@ -300,7 +312,8 @@
   }
   var flameSprites = [], flameGroup = new THREE.Group();
   (function buildFlameRing() {
-    var flameTex = createFlameTexture(); var extent = K.RING_HALF + 0.5; var count = 28;
+    var flameTex = createFlameTexture(); var extent = K.RING_HALF + 0.5;
+    var count = effectsQuality === 'low' ? 14 : effectsQuality === 'medium' ? 20 : 28;
     for (var i = 0; i < count; i++) {
       var pos = pointOnSquarePerimeter(extent, i / count);
       var mat = new THREE.SpriteMaterial({ map: flameTex, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -347,16 +360,50 @@
 
   /* ---- Wrestlers & fighters ---- */
   var wrestler1 = K.createWrestler(p1), wrestler2 = K.createWrestler(p2);
+  var wrestler3 = p3 ? K.createWrestler(p3) : null;
+  var wrestler4 = p4 ? K.createWrestler(p4) : null;
   var STAND_Y = wrestler1.root.position.y;
-  wrestler1.root.position.set(K.COMBAT_START_P1.x, STAND_Y, K.COMBAT_START_P1.z);
-  wrestler2.root.position.set(K.COMBAT_START_P2.x, STAND_Y, K.COMBAT_START_P2.z);
-  wrestler1.root.rotation.y = K.COMBAT_START_P1.facing;
-  wrestler2.root.rotation.y = K.COMBAT_START_P2.facing;
+  /* 2-player matches keep the exact original head-on start positions —
+     triple threat / fatal 4-way use the generic 4-corner spread instead. */
+  if (playerCount >= 3) {
+    wrestler1.root.position.set(K.COMBAT_START_MULTI[0].x, STAND_Y, K.COMBAT_START_MULTI[0].z); wrestler1.root.rotation.y = K.COMBAT_START_MULTI[0].facing;
+    wrestler2.root.position.set(K.COMBAT_START_MULTI[1].x, STAND_Y, K.COMBAT_START_MULTI[1].z); wrestler2.root.rotation.y = K.COMBAT_START_MULTI[1].facing;
+    wrestler3.root.position.set(K.COMBAT_START_MULTI[2].x, STAND_Y, K.COMBAT_START_MULTI[2].z); wrestler3.root.rotation.y = K.COMBAT_START_MULTI[2].facing;
+    if (wrestler4) { wrestler4.root.position.set(K.COMBAT_START_MULTI[3].x, STAND_Y, K.COMBAT_START_MULTI[3].z); wrestler4.root.rotation.y = K.COMBAT_START_MULTI[3].facing; }
+  } else {
+    wrestler1.root.position.set(K.COMBAT_START_P1.x, STAND_Y, K.COMBAT_START_P1.z);
+    wrestler2.root.position.set(K.COMBAT_START_P2.x, STAND_Y, K.COMBAT_START_P2.z);
+    wrestler1.root.rotation.y = K.COMBAT_START_P1.facing;
+    wrestler2.root.rotation.y = K.COMBAT_START_P2.facing;
+  }
   wrestler1.root.visible = false; wrestler2.root.visible = false;
+  if (wrestler3) wrestler3.root.visible = false;
+  if (wrestler4) wrestler4.root.visible = false;
+  /* Texture filtering setting: 'fast' drops anisotropy to 1 and switches to
+     nearest filtering (cheaper to sample, matters more on the 730 than it
+     looks given how many small clothing-pattern textures exist per wrestler);
+     'sharp' (default) keeps proper aniso + linear/mipmap filtering. */
+  function applyTextureQuality(root) {
+    var fast = textureQuality === 'fast';
+    root.traverse(function (obj) {
+      if (obj.material && obj.material.map) {
+        var tex = obj.material.map;
+        tex.anisotropy = fast ? 1 : renderer.capabilities.getMaxAnisotropy();
+        tex.magFilter = fast ? THREE.NearestFilter : THREE.LinearFilter;
+        tex.minFilter = fast ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter;
+        tex.needsUpdate = true;
+      }
+    });
+  }
+  applyTextureQuality(wrestler1.root); applyTextureQuality(wrestler2.root);
   scene.add(wrestler1.root); scene.add(wrestler2.root);
+  if (wrestler3) { applyTextureQuality(wrestler3.root); scene.add(wrestler3.root); }
+  if (wrestler4) { applyTextureQuality(wrestler4.root); scene.add(wrestler4.root); }
 
   function makeIndicator(color) { var g = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 32), new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.5, side: THREE.DoubleSide })); g.rotation.x = -Math.PI / 2; g.position.y = K.RING_FLOOR_Y + 0.02; scene.add(g); return g; }
   var indicator1 = makeIndicator(0xff4466), indicator2 = makeIndicator(0x44aaff);
+  var indicator3 = wrestler3 ? makeIndicator(0xffaa22) : null;
+  var indicator4 = wrestler4 ? makeIndicator(0xaa66ff) : null;
 
   /* ---- Weapons ---- */
   var weapons = [];
@@ -393,16 +440,41 @@
   function breakTable(w) { if (w.type !== 'table' || w.broken) return; w.broken = true; if (w.heldBy) discardWeapon(w); var pos = w.mesh.position.clone(); scene.remove(w.mesh); w.mesh = K.createBrokenTableMesh(); w.mesh.position.copy(pos); w.mesh.position.y = w.mesh.userData.baseY; scene.add(w.mesh); w.lastGroundPos.copy(pos); if (currentMatchType === 'table') tableRespawnTimer = K.TABLE_RESPAWN_DELAY; }
   function autoDiscardWeapon(f) { if (f.holdingWeapon) { discardWeapon(f.holdingWeapon); f.holdingWeapon = null; } }
   function getActiveTableCount() { var n = 0; for (var i = 0; i < weapons.length; i++) if (weapons[i].type === 'table' && !weapons[i].broken) n++; return n; }
-  function resetArena() { for (var i = 0; i < weapons.length; i++) { var w = weapons[i]; if (w.mesh.parent) w.mesh.parent.remove(w.mesh); scene.remove(w.mesh); } weapons.length = 0; tableRespawnTimer = 0; if (fighter1) fighter1.holdingWeapon = null; if (fighter2) fighter2.holdingWeapon = null; }
+  function resetArena() { for (var i = 0; i < weapons.length; i++) { var w = weapons[i]; if (w.mesh.parent) w.mesh.parent.remove(w.mesh); scene.remove(w.mesh); } weapons.length = 0; tableRespawnTimer = 0; for (var fi = 0; fi < fighters.length; fi++) fighters[fi].holdingWeapon = null; }
 
   /* ---- Fighter objects ---- */
-  function createFighter(rig, ctrl, name, isP1, config) {
-    return { rig: rig, controller: ctrl, name: name, isP1: isP1, config: config, isAI: false, aiInput: null, standY: STAND_Y, opponent: null, attacker: null, state: 'idle', prevState: 'idle', stateTimer: 0, health: 100, momentum: 0, infernoMeter: 0, comboStreak: 0, immuneTimer: 0, finisherReady: false, punchHasHit: false, reversalAttempted: false, hitstunDuration: 0, knockback: new THREE.Vector3(), poseTime: 0, punchHits: 0, knockdowns: 0, pendingKnockdown: false, climbCorner: null, climbStartY: 0, diveStartPos: new THREE.Vector3(), diveTargetPos: new THREE.Vector3(), diveArcHeight: 2.0, pinTimer: 0, pinMeter: 0.5, faintedDuration: 0, faintedByPin: false, holdingWeapon: null, ropeStartPos: new THREE.Vector3(), ropeEndPos: new THREE.Vector3(), ropeIsJump: false, enterStartPos: new THREE.Vector3(), enterEndPos: new THREE.Vector3(), _tossStartPos: new THREE.Vector3(), _tossEndPos: new THREE.Vector3(), _camera: camera };
+  function createFighter(rig, ctrl, name, isP1, config, playerIndex) {
+    return { rig: rig, controller: ctrl, name: name, isP1: isP1, playerIndex: playerIndex || (isP1 ? 1 : 2), config: config, isAI: false, aiInput: null, standY: STAND_Y, opponent: null, attacker: null, state: 'idle', prevState: 'idle', stateTimer: 0, health: 100, momentum: 0, infernoMeter: 0, comboStreak: 0, immuneTimer: 0, finisherReady: false, punchHasHit: false, reversalAttempted: false, hitstunDuration: 0, knockback: new THREE.Vector3(), poseTime: 0, punchHits: 0, knockdowns: 0, pendingKnockdown: false, climbCorner: null, climbStartY: 0, diveStartPos: new THREE.Vector3(), diveTargetPos: new THREE.Vector3(), diveArcHeight: 2.0, pinTimer: 0, pinMeter: 0.5, faintedDuration: 0, faintedByPin: false, holdingWeapon: null, ropeStartPos: new THREE.Vector3(), ropeEndPos: new THREE.Vector3(), ropeIsJump: false, enterStartPos: new THREE.Vector3(), enterEndPos: new THREE.Vector3(), _tossStartPos: new THREE.Vector3(), _tossEndPos: new THREE.Vector3(), _camera: camera };
   }
-  var fighter1 = createFighter(wrestler1, null, p1.name, true, p1);
-  var fighter2 = createFighter(wrestler2, null, p2.name, false, p2);
-  fighter1.opponent = fighter2; fighter2.opponent = fighter1;
-  var fighters = [fighter1, fighter2];
+  var fighter1 = createFighter(wrestler1, null, p1.name, true, p1, 1);
+  var fighter2 = createFighter(wrestler2, null, p2.name, false, p2, 2);
+  var fighter3 = wrestler3 ? createFighter(wrestler3, null, p3.name, false, p3, 3) : null;
+  var fighter4 = wrestler4 ? createFighter(wrestler4, null, p4.name, false, p4, 4) : null;
+  var fighters = [fighter1, fighter2]; if (fighter3) fighters.push(fighter3); if (fighter4) fighters.push(fighter4);
+  /* Opponent targeting: 2-player matches keep the exact original fixed
+     pairing (byte-for-byte identical to before — zero behavior change for
+     standard/table/inferno). 3-4 player free-for-all matches (triple threat,
+     fatal 4-way) use "nearest other still-live fighter" instead, recomputed
+     every frame by updateOpponentTargeting() in the main loop. Since every
+     bit of existing combat code just reads `f.opponent` fresh each frame,
+     this is the only hook needed to make FFA targeting work — no punch/
+     grapple/pin/dive/finisher code needed to change at all. */
+  function updateOpponentTargeting() {
+    if (fighters.length === 2) return; // fixed pairing already set once, never changes
+    for (var i = 0; i < fighters.length; i++) {
+      var f = fighters[i]; if (f.state === 'fainted' && f.faintedDuration >= 999) continue; // match already over
+      var best = null, bestD = Infinity;
+      for (var j = 0; j < fighters.length; j++) {
+        if (i === j) continue;
+        var o = fighters[j];
+        var d = f.rig.root.position.distanceTo(o.rig.root.position);
+        if (d < bestD) { bestD = d; best = o; }
+      }
+      f.opponent = best;
+    }
+  }
+  if (fighters.length === 2) { fighter1.opponent = fighter2; fighter2.opponent = fighter1; }
+  else { updateOpponentTargeting(); }
 
   var noWeaponStates = ['climbing', 'diving', 'grappling', 'grappled', 'pinning', 'pinned', 'fainted', 'hitstun', 'missedDive', 'entering', 'climbingRopes', 'infernoToss'];
   function setState(f, ns) { f.prevState = f.state; f.state = ns; f.stateTimer = 0; if (ns === 'punching') f.punchHasHit = false; if (ns === 'grappled') f.reversalAttempted = false; if (ns === 'downed') f.poseTime = 0; if (ns === 'pinned') f.pinMeter = 0.5; if (ns === 'pinning') { f.pinTimer = 0; f.pinMeter = 0.5; } if (noWeaponStates.indexOf(ns) >= 0 && f.holdingWeapon) autoDiscardWeapon(f); }
@@ -784,10 +856,10 @@
   /* ---- Input (keys) ---- */
   var keysKeyboard = {}, gp1Keys = {}, gp2Keys = {}, keys = {}, keysPrev = {};
   function justPressed(code) { return !!keys[code] && !keysPrev[code]; }
-  var defaultKeymaps = { p1: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', punch: 'KeyF', grapple: 'KeyG', finisher: 'KeyR', interact: 'KeyV' }, p2: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', sprint: 'ShiftRight', punch: 'Slash', grapple: 'Period', finisher: 'Comma', interact: 'KeyM' } };
+  var defaultKeymaps = { p1: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', punch: 'KeyF', grapple: 'KeyG', finisher: 'KeyR', interact: 'KeyV' }, p2: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', sprint: 'ShiftRight', punch: 'Numpad4', grapple: 'Numpad5', finisher: 'Numpad7', interact: 'Numpad1' }, p3: { up: 'KeyT', down: 'KeyG', left: 'KeyF', right: 'KeyH', sprint: 'Space', punch: 'KeyK', grapple: 'KeyL', finisher: 'KeyI', interact: 'KeyM' }, p4: { up: 'KeyI', down: 'KeyK', left: 'KeyJ', right: 'KeyL', sprint: 'AltRight', punch: 'BracketLeft', grapple: 'Backslash', finisher: 'KeyP', interact: 'Slash' } };
   // load any rebinds from save
   var kmSave = null; try { kmSave = JSON.parse(localStorage.getItem('kke_keymaps_v44') || 'null'); } catch (e) {}
-  var keymaps = kmSave ? { p1: Object.assign({}, defaultKeymaps.p1, kmSave.p1 || {}), p2: Object.assign({}, defaultKeymaps.p2, kmSave.p2 || {}) } : { p1: Object.assign({}, defaultKeymaps.p1), p2: Object.assign({}, defaultKeymaps.p2) };
+  var keymaps = kmSave ? { p1: Object.assign({}, defaultKeymaps.p1, kmSave.p1 || {}), p2: Object.assign({}, defaultKeymaps.p2, kmSave.p2 || {}), p3: Object.assign({}, defaultKeymaps.p3, kmSave.p3 || {}), p4: Object.assign({}, defaultKeymaps.p4, kmSave.p4 || {}) } : { p1: Object.assign({}, defaultKeymaps.p1), p2: Object.assign({}, defaultKeymaps.p2), p3: Object.assign({}, defaultKeymaps.p3), p4: Object.assign({}, defaultKeymaps.p4) };
   function getCodesArray(km) { return [km.up, km.down, km.left, km.right, km.sprint, km.punch, km.grapple, km.finisher, km.interact]; }
   function buildInputFor(keymapPlayer) {
     var km = keymapPlayer;
@@ -798,6 +870,7 @@
     };
   }
   var inputP1 = buildInputFor(keymaps.p1), inputP2 = buildInputFor(keymaps.p2);
+  var inputP3 = buildInputFor(keymaps.p3), inputP4 = buildInputFor(keymaps.p4);
   var gamepadState = { p1: { connected: false, index: -1 }, p2: { connected: false, index: -1 } };
   function pollGamepads() { for (var k in gp1Keys) gp1Keys[k] = false; for (var k2 in gp2Keys) gp2Keys[k2] = false; var gps = navigator.getGamepads ? navigator.getGamepads() : []; var conn = []; for (var i = 0; i < gps.length; i++) if (gps[i] && gps[i].connected) conn.push(gps[i]); if (conn.length >= 1) { gamepadState.p1.connected = true; gamepadState.p1.index = conn[0].index; readGamepad(conn[0], gp1Keys, getCodesArray(keymaps.p1)); } else { gamepadState.p1.connected = false; gamepadState.p1.index = -1; } if (conn.length >= 2) { gamepadState.p2.connected = true; gamepadState.p2.index = conn[1].index; readGamepad(conn[1], gp2Keys, getCodesArray(keymaps.p2)); } else { gamepadState.p2.connected = false; gamepadState.p2.index = -1; } }
   function readGamepad(gp, tk, codes) { var lx = gp.axes[0] || 0, ly = gp.axes[1] || 0; if (lx > K.STICK_DEADZONE) tk[codes[3]] = true; if (lx < -K.STICK_DEADZONE) tk[codes[2]] = true; if (ly > K.STICK_DEADZONE) tk[codes[1]] = true; if (ly < -K.STICK_DEADZONE) tk[codes[0]] = true; if (gp.buttons[12] && gp.buttons[12].pressed) tk[codes[0]] = true; if (gp.buttons[13] && gp.buttons[13].pressed) tk[codes[1]] = true; if (gp.buttons[14] && gp.buttons[14].pressed) tk[codes[2]] = true; if (gp.buttons[15] && gp.buttons[15].pressed) tk[codes[3]] = true; if (gp.buttons[0] && gp.buttons[0].pressed) tk[codes[5]] = true; if (gp.buttons[1] && gp.buttons[1].pressed) tk[codes[6]] = true; if (gp.buttons[2] && gp.buttons[2].pressed) tk[codes[7]] = true; if (gp.buttons[3] && gp.buttons[3].pressed) tk[codes[8]] = true; if ((gp.buttons[4] && gp.buttons[4].pressed) || (gp.buttons[5] && gp.buttons[5].pressed) || (gp.buttons[6] && gp.buttons[6].value > 0.5) || (gp.buttons[7] && gp.buttons[7].value > 0.5)) tk[codes[4]] = true; }
@@ -1054,7 +1127,7 @@
     if (fighter2.holdingWeapon) { wp2.textContent = '\u2694 ' + fighter2.holdingWeapon.type.toUpperCase(); wp2.classList.add('visible'); } else wp2.classList.remove('visible');
     if (touchState.isTouch) document.getElementById('btnFinisher').classList.toggle('ready', fighter1.finisherReady);
   }
-  function fmt(code) { if (!code) return 'None'; var s = code.replace('Key', '').replace('Arrow', '').replace('Digit', ''); if (s === 'ShiftLeft') return 'L-Shift'; if (s === 'ShiftRight') return 'R-Shift'; if (s === 'Slash') return '/'; if (s === 'Period') return '.'; if (s === 'Comma') return ','; return s.toUpperCase(); }
+  function fmt(code) { if (!code) return 'None'; if (code === 'ShiftLeft') return 'L-Shift'; if (code === 'ShiftRight') return 'R-Shift'; if (code === 'AltLeft') return 'L-Alt'; if (code === 'AltRight') return 'R-Alt'; if (code === 'Space') return 'Space'; if (code === 'Slash') return '/'; if (code === 'Period') return '.'; if (code === 'Comma') return ','; if (code === 'BracketLeft') return '['; if (code === 'BracketRight') return ']'; if (code === 'Backslash') return '\\'; if (code.indexOf('Numpad') === 0) return 'NUM' + code.slice(6); var s = code.replace('Key', '').replace('Arrow', '').replace('Digit', ''); return s.toUpperCase(); }
   function updatePrompt() {
     var prompt = document.getElementById('prompt'); var show = false;
     for (var i = 0; i < fighters.length; i++) { var f = fighters[i];

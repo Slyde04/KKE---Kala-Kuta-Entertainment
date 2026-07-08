@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Teko:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  :root { --p1-color: #ff4466; --p2-color: #44aaff; --accent: #ffee44; }
+  :root { --p1-color: #ff4466; --p2-color: #44aaff; --p3-color: #ffaa22; --p4-color: #aa66ff; --accent: #ffee44; }
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body { height:100%; }
   body { overflow:hidden; background:#08080f; font-family:'Rajdhani',sans-serif; color:#fff; user-select:none; -webkit-user-select:none; }
@@ -61,12 +61,17 @@
 
   /* ---- Character select ---- */
   #charSelect .char-layout { display:flex; gap:16px; align-items:stretch; }
+  .char-col-left, .char-col-right { display:flex; flex-direction:column; gap:12px; }
   .char-side { width:200px; flex:0 0 200px; border:2px solid #333; border-radius:8px; background:rgba(10,10,20,0.6); display:flex; flex-direction:column; align-items:center; padding:10px; }
   .char-side.p1 { border-color:var(--p1-color); box-shadow:0 0 18px rgba(255,68,102,0.25); }
   .char-side.p2 { border-color:var(--p2-color); box-shadow:0 0 18px rgba(68,170,255,0.25); }
+  .char-side.p3 { border-color:var(--p3-color); box-shadow:0 0 18px rgba(255,170,34,0.25); }
+  .char-side.p4 { border-color:var(--p4-color); box-shadow:0 0 18px rgba(170,102,255,0.25); }
   .char-side .side-label { font-family:'Teko',sans-serif; font-size:26px; letter-spacing:2px; margin-bottom:4px; }
   .char-side.p1 .side-label { color:var(--p1-color); }
   .char-side.p2 .side-label { color:var(--p2-color); }
+  .char-side.p3 .side-label { color:var(--p3-color); }
+  .char-side.p4 .side-label { color:var(--p4-color); }
   .char-side .side-type { font-size:12px; color:#888; margin-bottom:6px; letter-spacing:1px; }
   .side-canvas-wrap { width:170px; height:220px; position:relative; overflow:hidden; }
   .side-canvas-wrap canvas { width:100%; height:100%; display:block; }
@@ -77,6 +82,9 @@
   .player-tab { flex:1; font-family:'Teko',sans-serif; font-size:22px; padding:6px; border:2px solid #555; background:transparent; color:#aaa; cursor:pointer; transition:all 0.15s; border-radius:4px; }
   .player-tab.active.p1 { border-color:var(--p1-color); color:var(--p1-color); background:rgba(255,68,102,0.1); }
   .player-tab.active.p2 { border-color:var(--p2-color); color:var(--p2-color); background:rgba(68,170,255,0.1); }
+  .player-tab.active.p3 { border-color:var(--p3-color); color:var(--p3-color); background:rgba(255,170,34,0.1); }
+  .player-tab.active.p4 { border-color:var(--p4-color); color:var(--p4-color); background:rgba(170,102,255,0.1); }
+  .type-row.hidden-row { display:none !important; }
   .type-row { display:flex; gap:8px; margin-bottom:10px; align-items:center; }
   .type-row .lbl { font-size:13px; color:#888; letter-spacing:1px; min-width:60px; }
   .seg { display:flex; gap:6px; flex:1; }
@@ -177,28 +185,39 @@
 <div id="charSelect" class="screen">
   <div class="sub-container">
     <div class="sub-title">SELECT FIGHTERS <span>// CHOOSE YOUR SUPERSTARS</span></div>
-    <div class="hint-text">Pick a wrestler for each player, then choose a match type and start.</div>
+    <div class="hint-text" id="charHint">Pick a wrestler for each player, then start the match.</div>
     <div class="char-layout">
-      <div class="char-side p1">
-        <div class="side-label">PLAYER 1</div>
-        <div class="side-type" id="p1Type">LOCAL</div>
-        <div class="side-canvas-wrap"><canvas id="p1Canvas" width="170" height="220"></canvas></div>
-        <div class="side-name" id="p1Name">—</div>
-        <div class="side-rating" id="p1Rating"></div>
+      <div class="char-col-left">
+        <div class="char-side p1">
+          <div class="side-label">PLAYER 1</div>
+          <div class="side-type" id="p1Type">LOCAL</div>
+          <div class="side-canvas-wrap"><canvas id="p1Canvas" width="170" height="220"></canvas></div>
+          <div class="side-name" id="p1Name">—</div>
+          <div class="side-rating" id="p1Rating"></div>
+        </div>
+        <div class="char-side p3" id="p3Side" style="display:none;">
+          <div class="side-label">PLAYER 3</div>
+          <div class="side-type" id="p3Type">LOCAL</div>
+          <div class="side-canvas-wrap"><canvas id="p3Canvas" width="170" height="220"></canvas></div>
+          <div class="side-name" id="p3Name">—</div>
+          <div class="side-rating" id="p3Rating"></div>
+        </div>
       </div>
       <div class="char-center">
-        <div class="player-tabs">
+        <div class="player-tabs" id="playerTabs">
           <button class="player-tab p1 active" data-player="1">PLAYER 1</button>
           <button class="player-tab p2" data-player="2">PLAYER 2</button>
+          <button class="player-tab p3" data-player="3" id="tabP3" style="display:none;">PLAYER 3</button>
+          <button class="player-tab p4" data-player="4" id="tabP4" style="display:none;">PLAYER 4</button>
         </div>
-        <div class="type-row" id="p1TypeRow">
-          <span class="lbl">P1:</span>
+        <div class="type-row" id="typeRow1">
+          <span class="lbl">TYPE:</span>
           <div class="seg">
             <button class="seg-btn active" data-player="1" data-type="local">HUMAN</button>
             <button class="seg-btn" data-player="1" data-type="cpu">CPU</button>
           </div>
         </div>
-        <div class="type-row" id="p1DiffRow" style="display:none;">
+        <div class="type-row" id="diffRow1" style="display:none;">
           <span class="lbl">DIFF:</span>
           <div class="seg">
             <button class="seg-btn" data-player="1" data-diff="easy">EASY</button>
@@ -206,33 +225,27 @@
             <button class="seg-btn" data-player="1" data-diff="hard">HARD</button>
           </div>
         </div>
-        <div class="type-row" id="p2TypeRow">
-          <span class="lbl">P2:</span>
-          <div class="seg">
-            <button class="seg-btn active" data-player="2" data-type="local" id="p2Human">HUMAN</button>
-            <button class="seg-btn" data-player="2" data-type="cpu" id="p2Cpu">CPU</button>
-          </div>
-        </div>
-        <div class="type-row" id="p2DiffRow" style="display:none;">
-          <span class="lbl">DIFF:</span>
-          <div class="seg">
-            <button class="seg-btn" data-player="2" data-diff="easy">EASY</button>
-            <button class="seg-btn active" data-player="2" data-diff="normal">MED</button>
-            <button class="seg-btn" data-player="2" data-diff="hard">HARD</button>
-          </div>
-        </div>
         <div class="roster-list" id="rosterList"></div>
         <div class="char-actions">
           <button class="btn" id="charBack">BACK</button>
-          <button class="btn primary" id="charNext" disabled>CONTINUE &#9654;</button>
+          <button class="btn primary" id="charNext" disabled>START MATCH</button>
         </div>
       </div>
-      <div class="char-side p2">
-        <div class="side-label">PLAYER 2</div>
-        <div class="side-type" id="p2Type">LOCAL</div>
-        <div class="side-canvas-wrap"><canvas id="p2Canvas" width="170" height="220"></canvas></div>
-        <div class="side-name" id="p2Name">—</div>
-        <div class="side-rating" id="p2Rating"></div>
+      <div class="char-col-right">
+        <div class="char-side p2">
+          <div class="side-label">PLAYER 2</div>
+          <div class="side-type" id="p2Type">LOCAL</div>
+          <div class="side-canvas-wrap"><canvas id="p2Canvas" width="170" height="220"></canvas></div>
+          <div class="side-name" id="p2Name">—</div>
+          <div class="side-rating" id="p2Rating"></div>
+        </div>
+        <div class="char-side p4" id="p4Side" style="display:none;">
+          <div class="side-label">PLAYER 4</div>
+          <div class="side-type" id="p4Type">LOCAL</div>
+          <div class="side-canvas-wrap"><canvas id="p4Canvas" width="170" height="220"></canvas></div>
+          <div class="side-name" id="p4Name">—</div>
+          <div class="side-rating" id="p4Rating"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -242,19 +255,17 @@
 <div id="modeSelect" class="screen">
   <div class="sub-container">
     <div class="sub-title">MATCH TYPE <span>// SELECT A MODE</span></div>
-    <div class="vs-row">
-      <div class="vs-side p1"><div class="vs-name" id="vsP1">P1</div></div>
-      <div class="vs-mid">VS</div>
-      <div class="vs-side p2"><div class="vs-name" id="vsP2">P2</div></div>
-    </div>
+    <div class="hint-text">Pick a match type first — it decides how many fighters you'll need.</div>
     <div class="mode-grid" id="modeGrid">
-      <div class="mode-card selected" data-mode="standard"><div class="mode-name">STANDARD</div><div class="mode-desc">Classic one-on-one. Pin or KO to win.</div></div>
-      <div class="mode-card" data-mode="table"><div class="mode-name">TABLE</div><div class="mode-desc">Put your opponent through a table to win.</div></div>
-      <div class="mode-card" data-mode="inferno"><div class="mode-name">INFERNO</div><div class="mode-desc">The ring burns. Quicker knockouts.</div></div>
+      <div class="mode-card selected" data-mode="standard" data-players="2"><div class="mode-name">STANDARD</div><div class="mode-desc">Classic one-on-one. Pin or KO to win.</div></div>
+      <div class="mode-card" data-mode="table" data-players="2"><div class="mode-name">TABLE</div><div class="mode-desc">Put your opponent through a table to win.</div></div>
+      <div class="mode-card" data-mode="inferno" data-players="2"><div class="mode-name">INFERNO</div><div class="mode-desc">The ring burns. Quicker knockouts.</div></div>
+      <div class="mode-card" data-mode="triple" data-players="3"><div class="mode-name">TRIPLE THREAT</div><div class="mode-desc">3-way free-for-all. Any pinfall wins.</div></div>
+      <div class="mode-card" data-mode="fatal4" data-players="4"><div class="mode-name">FATAL 4-WAY</div><div class="mode-desc">4-way chaos. Any pinfall wins.</div></div>
     </div>
     <div class="mode-select-actions">
       <button class="btn" id="modeBack">BACK</button>
-      <button class="btn primary large" id="startMatch">START MATCH</button>
+      <button class="btn primary large" id="modeNext">NEXT &#9654;</button>
     </div>
   </div>
 </div>
@@ -403,6 +414,8 @@
   }
   var p1Preview = makeSidePreview(document.getElementById('p1Canvas'), 0xff4466);
   var p2Preview = makeSidePreview(document.getElementById('p2Canvas'), 0x44aaff);
+  var p3Preview = makeSidePreview(document.getElementById('p3Canvas'), 0xffaa22);
+  var p4Preview = makeSidePreview(document.getElementById('p4Canvas'), 0xaa66ff);
   function setSideWrestler(preview, config) {
     if (preview.wrestler) preview.scene.remove(preview.wrestler.root);
     if (!config) { preview.wrestler = null; return; }
@@ -424,7 +437,7 @@
     currentScreen = name;
     if (name === 'mainMenu') { focusArea = 'menu'; focusIndex = selectedTile; updateMenuFocus(); }
     else if (name === 'charSelect') { focusArea = 'roster'; focusIndex = 0; updateRosterFocus(); }
-    else if (name === 'modeSelect') { focusArea = 'mode'; focusIndex = selectedMode; updateModeFocus(); }
+    else if (name === 'modeSelect') { focusArea = 'mode'; focusIndex = selectedModeIndex; updateModeFocus(); }
   }
 
   /* ================= MAIN MENU navigation ================= */
@@ -435,30 +448,41 @@
     t.addEventListener('click', function () {
       selectedTile = i; updateMenuFocus();
       var action = t.dataset.action;
-      if (action === 'play') showScreen('charSelect');
+      if (action === 'play') showScreen('modeSelect');
       else if (action === 'nav') window.location.href = t.dataset.href;
     });
   });
 
-  /* ================= CHARACTER SELECT ================= */
+  /* ================= CHARACTER SELECT (generic for 2-4 players) ================= */
   var roster = K.getFullRoster();
   var rosterListEl = document.getElementById('rosterList');
   var activePlayer = 1;
-  var p1Sel = null, p2Sel = null;
-  var p1Index = 0, p2Index = 0;
-  var p1Type = 'local', p2Type = mobile ? 'cpu' : 'local';
-  var p1Difficulty = 'normal', p2Difficulty = 'normal';
+  var playerCount = 2;
+  var sel = { 1: null, 2: null, 3: null, 4: null };
+  var idx = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  var pType = { 1: 'local', 2: mobile ? 'cpu' : 'local', 3: 'cpu', 4: 'cpu' };
+  var pDiff = { 1: 'normal', 2: 'normal', 3: 'normal', 4: 'normal' };
+  var previews = { 1: p1Preview, 2: p2Preview, 3: p3Preview, 4: p4Preview };
+  var forceCpu = { 1: false, 2: mobile, 3: mobile, 4: mobile }; // only one touchscreen exists on mobile
 
-  // On mobile, force P2 to CPU and hide the HUMAN option for P2.
-  if (mobile) {
-    document.getElementById('p2Human').style.display = 'none';
-    document.getElementById('p2Type').textContent = 'CPU';
-    p2Type = 'cpu';
-    var p2Seg = document.querySelector('#p2TypeRow .seg-btn[data-type="cpu"]');
-    if (p2Seg) p2Seg.classList.add('active');
-    var p2HumanBtn = document.getElementById('p2Human'); p2HumanBtn.classList.remove('active');
+  function setPlayerCount(n) {
+    playerCount = n;
+    document.getElementById('tabP3').style.display = n >= 3 ? 'inline-block' : 'none';
+    document.getElementById('tabP4').style.display = n >= 4 ? 'inline-block' : 'none';
+    document.getElementById('p3Side').style.display = n >= 3 ? 'flex' : 'none';
+    document.getElementById('p4Side').style.display = n >= 4 ? 'flex' : 'none';
+    document.getElementById('charHint').textContent = n === 2 ? 'Pick a wrestler for each player, then start the match.' : 'Pick a wrestler for each of the ' + n + ' players, then start the match.';
+    if (activePlayer > n) { activePlayer = 1; document.querySelectorAll('.player-tab').forEach(function (b) { b.classList.toggle('active', +b.dataset.player === 1); }); }
+    refreshActiveControls(); applyRosterHighlight(); updateCharNextEnabled();
   }
-
+  function refreshActiveControls() {
+    var p = activePlayer;
+    document.querySelector('#typeRow1 .lbl').textContent = 'P' + p + ' TYPE:';
+    document.querySelectorAll('#typeRow1 .seg-btn[data-type]').forEach(function (b) { b.dataset.player = String(p); b.classList.toggle('active', b.dataset.type === pType[p]); b.disabled = forceCpu[p] && b.dataset.type === 'local'; });
+    document.querySelectorAll('#diffRow1 .seg-btn[data-diff]').forEach(function (b) { b.dataset.player = String(p); b.classList.toggle('active', b.dataset.diff === pDiff[p]); });
+    document.getElementById('diffRow1').style.display = pType[p] === 'cpu' ? 'flex' : 'none';
+    if (forceCpu[p] && pType[p] !== 'cpu') { pType[p] = 'cpu'; document.getElementById('p' + p + 'Type').textContent = 'CPU'; refreshActiveControls(); }
+  }
   function buildRosterList() {
     rosterListEl.innerHTML = '';
     roster.forEach(function (w, i) {
@@ -475,88 +499,86 @@
   }
   function applyRosterHighlight() {
     var rows = rosterListEl.querySelectorAll('.roster-row');
-    rows.forEach(function (r) {
-      var i = +r.dataset.index;
-      var sel = activePlayer === 1 ? i === p1Index : i === p2Index;
-      r.classList.toggle('selected', sel);
-    });
+    rows.forEach(function (r) { r.classList.toggle('selected', +r.dataset.index === idx[activePlayer]); });
   }
   function updateRosterFocus() {
     var rows = rosterListEl.querySelectorAll('.roster-row');
     rows.forEach(function (r, i) { r.classList.toggle('focused', i === focusIndex); });
     if (rows[focusIndex]) rows[focusIndex].scrollIntoView({ block: 'nearest' });
   }
+  function updateCharNextEnabled() {
+    var ok = true; for (var n = 1; n <= playerCount; n++) if (!sel[n]) ok = false;
+    document.getElementById('charNext').disabled = !ok;
+  }
   function pickRoster(i) {
-    if (activePlayer === 1) p1Index = i; else p2Index = i;
+    idx[activePlayer] = i;
     var cfg = roster[i];
     if (cfg.name === 'RANDOM') cfg = K.getRandomWrestlerConfig();
-    if (activePlayer === 1) { p1Sel = cfg; setSideWrestler(p1Preview, cfg); document.getElementById('p1Name').textContent = cfg.name; document.getElementById('p1Rating').textContent = cfg.rating ? 'RATING ' + cfg.rating : ''; }
-    else { p2Sel = cfg; setSideWrestler(p2Preview, cfg); document.getElementById('p2Name').textContent = cfg.name; document.getElementById('p2Rating').textContent = cfg.rating ? 'RATING ' + cfg.rating : ''; }
-    applyRosterHighlight();
-    document.getElementById('charNext').disabled = !(p1Sel && p2Sel);
+    sel[activePlayer] = cfg;
+    setSideWrestler(previews[activePlayer], cfg);
+    document.getElementById('p' + activePlayer + 'Name').textContent = cfg.name;
+    document.getElementById('p' + activePlayer + 'Rating').textContent = cfg.rating ? 'RATING ' + cfg.rating : '';
+    applyRosterHighlight(); updateCharNextEnabled();
   }
   document.querySelectorAll('.player-tab').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      activePlayer = +btn.dataset.player;
-      document.querySelectorAll('.player-tab').forEach(function (b) { b.classList.toggle('active', b === btn); });
-      applyRosterHighlight();
-      focusArea = 'roster'; focusIndex = activePlayer === 1 ? p1Index : p2Index; updateRosterFocus();
+      var p = +btn.dataset.player; if (p > playerCount) return;
+      activePlayer = p;
+      document.querySelectorAll('.player-tab').forEach(function (b) { b.classList.toggle('active', +b.dataset.player === activePlayer); });
+      refreshActiveControls(); applyRosterHighlight();
+      focusArea = 'roster'; focusIndex = idx[activePlayer]; updateRosterFocus();
     });
   });
-  function updateDiffRowVisibility() {
-    document.getElementById('p1DiffRow').style.display = p1Type === 'cpu' ? 'flex' : 'none';
-    document.getElementById('p2DiffRow').style.display = p2Type === 'cpu' ? 'flex' : 'none';
-  }
-  document.querySelectorAll('.seg-btn[data-type]').forEach(function (btn) {
+  document.querySelectorAll('#typeRow1 .seg-btn[data-type]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      var p = btn.dataset.player, type = btn.dataset.type;
-      document.querySelectorAll('.seg-btn[data-player="' + p + '"][data-type]').forEach(function (b) { b.classList.remove('active'); });
+      var p = +btn.dataset.player, t = btn.dataset.type;
+      if (forceCpu[p] && t === 'local') return;
+      document.querySelectorAll('#typeRow1 .seg-btn[data-type]').forEach(function (b) { b.classList.remove('active'); });
       btn.classList.add('active');
-      if (p === '1') { p1Type = type; document.getElementById('p1Type').textContent = type.toUpperCase(); }
-      else { p2Type = type; document.getElementById('p2Type').textContent = type.toUpperCase(); }
-      updateDiffRowVisibility();
+      pType[p] = t; document.getElementById('p' + p + 'Type').textContent = t.toUpperCase();
+      refreshActiveControls();
     });
   });
-  document.querySelectorAll('.seg-btn[data-diff]').forEach(function (btn) {
+  document.querySelectorAll('#diffRow1 .seg-btn[data-diff]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      var p = btn.dataset.player, diff = btn.dataset.diff;
-      document.querySelectorAll('.seg-btn[data-player="' + p + '"][data-diff]').forEach(function (b) { b.classList.remove('active'); });
+      var p = +btn.dataset.player;
+      document.querySelectorAll('#diffRow1 .seg-btn[data-diff]').forEach(function (b) { b.classList.remove('active'); });
       btn.classList.add('active');
-      if (p === '1') p1Difficulty = diff; else p2Difficulty = diff;
+      pDiff[p] = btn.dataset.diff;
     });
   });
-  updateDiffRowVisibility();
-  document.getElementById('charBack').addEventListener('click', function () { showScreen('mainMenu'); });
+  refreshActiveControls();
+  document.getElementById('charBack').addEventListener('click', function () { showScreen('modeSelect'); });
   document.getElementById('charNext').addEventListener('click', function () {
-    if (!(p1Sel && p2Sel)) return;
-    document.getElementById('vsP1').textContent = p1Sel.name;
-    document.getElementById('vsP2').textContent = p2Sel.name;
-    showScreen('modeSelect');
+    var ok = true; for (var n = 1; n <= playerCount; n++) if (!sel[n]) ok = false;
+    if (!ok) return;
+    startMatch();
   });
 
   /* ================= MODE SELECT ================= */
   var modeCards = document.querySelectorAll('.mode-card');
-  var selectedMode = 'standard';
-  function updateModeFocus() {
-    modeCards.forEach(function (c, i) { c.classList.toggle('focused', i === focusIndex); });
-  }
+  var selectedMode = 'standard', selectedModeIndex = 0;
+  function updateModeFocus() { modeCards.forEach(function (c, i) { c.classList.toggle('focused', i === focusIndex); }); }
   modeCards.forEach(function (card, i) {
     card.addEventListener('click', function () {
-      selectedMode = card.dataset.mode; focusIndex = i;
+      selectedMode = card.dataset.mode; selectedModeIndex = i; focusIndex = i;
       modeCards.forEach(function (c) { c.classList.toggle('selected', c === card); });
       updateModeFocus();
     });
   });
-  document.getElementById('modeBack').addEventListener('click', function () { showScreen('charSelect'); });
-  document.getElementById('startMatch').addEventListener('click', startMatch);
+  document.getElementById('modeBack').addEventListener('click', function () { showScreen('mainMenu'); });
+  document.getElementById('modeNext').addEventListener('click', function () {
+    var card = document.querySelector('.mode-card.selected') || modeCards[0];
+    setPlayerCount(+card.dataset.players || 2);
+    showScreen('charSelect');
+  });
   function startMatch() {
-    if (!(p1Sel && p2Sel)) return;
-    var match = {
-      p1: stripTextures(p1Sel), p2: stripTextures(p2Sel),
-      p1IsAI: p1Type === 'cpu', p2IsAI: p2Type === 'cpu',
-      p1Difficulty: p1Difficulty, p2Difficulty: p2Difficulty,
-      matchType: selectedMode
-    };
+    var match = { matchType: selectedMode, playerCount: playerCount };
+    for (var n = 1; n <= playerCount; n++) {
+      match['p' + n] = stripTextures(sel[n]);
+      match['p' + n + 'IsAI'] = pType[n] === 'cpu';
+      match['p' + n + 'Difficulty'] = pDiff[n];
+    }
     K.writeMatch(match);
     window.location.href = 'game.html';
   }
@@ -573,8 +595,8 @@
   /* ================= Back link (top-right) ================= */
   backLink.addEventListener('click', function (e) {
     e.preventDefault();
-    if (currentScreen === 'charSelect') showScreen('mainMenu');
-    else if (currentScreen === 'modeSelect') showScreen('charSelect');
+    if (currentScreen === 'modeSelect') showScreen('mainMenu');
+    else if (currentScreen === 'charSelect') showScreen('modeSelect');
     else showScreen('mainMenu');
   });
 
@@ -583,25 +605,25 @@
     if (currentScreen === 'mainMenu') {
       var t = tiles[selectedTile];
       var action = t.dataset.action;
-      if (action === 'play') showScreen('charSelect');
+      if (action === 'play') showScreen('modeSelect');
       else if (action === 'nav') window.location.href = t.dataset.href;
     } else if (currentScreen === 'charSelect') {
       if (focusArea === 'roster') {
         pickRoster(focusIndex);
       } else if (focusArea === 'tabs') {
-        activePlayer = activePlayer === 1 ? 2 : 1;
+        activePlayer = activePlayer % playerCount + 1;
         document.querySelectorAll('.player-tab').forEach(function (b) { b.classList.toggle('active', +b.dataset.player === activePlayer); });
-        applyRosterHighlight();
+        refreshActiveControls(); applyRosterHighlight();
       } else if (focusArea === 'charbtn') {
-        if (focusIndex === 0) showScreen('mainMenu');
-        else if (focusIndex === 1 && p1Sel && p2Sel) document.getElementById('charNext').click();
+        if (focusIndex === 0) showScreen('modeSelect');
+        else if (focusIndex === 1) document.getElementById('charNext').click();
       }
     } else if (currentScreen === 'modeSelect') {
       if (focusArea === 'mode') {
         modeCards[focusIndex].click();
       } else if (focusArea === 'modebtn') {
-        if (focusIndex === 0) showScreen('charSelect');
-        else startMatch();
+        if (focusIndex === 0) showScreen('mainMenu');
+        else document.getElementById('modeNext').click();
       }
     }
   }
@@ -609,7 +631,7 @@
   window.addEventListener('keydown', function (e) {
     var code = e.code;
     if (code === 'Enter') { e.preventDefault(); activateFocused(); return; }
-    if (code === 'Escape') { e.preventDefault(); if (currentScreen !== 'mainMenu') { if (currentScreen === 'modeSelect') showScreen('charSelect'); else showScreen('mainMenu'); } return; }
+    if (code === 'Escape') { e.preventDefault(); if (currentScreen !== 'mainMenu') { if (currentScreen === 'charSelect') showScreen('modeSelect'); else showScreen('mainMenu'); } return; }
     if (code === 'Backspace') { e.preventDefault(); backLink.click(); return; }
 
     if (currentScreen === 'mainMenu') {
@@ -622,8 +644,8 @@
         else if (code === 'ArrowDown' || code === 'KeyS') { focusIndex = (focusIndex + 1) % roster.length; updateRosterFocus(); e.preventDefault(); }
         else if (code === 'ArrowLeft' || code === 'ArrowRight') { focusArea = 'tabs'; e.preventDefault(); }
       } else if (focusArea === 'tabs') {
-        if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'KeyW' || code === 'KeyS') { focusArea = 'roster'; focusIndex = activePlayer === 1 ? p1Index : p2Index; updateRosterFocus(); e.preventDefault(); }
-        else if (code === 'ArrowLeft' || code === 'ArrowRight' || code === 'KeyA' || code === 'KeyD') { activePlayer = activePlayer === 1 ? 2 : 1; document.querySelectorAll('.player-tab').forEach(function (b) { b.classList.toggle('active', +b.dataset.player === activePlayer); }); applyRosterHighlight(); e.preventDefault(); }
+        if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'KeyW' || code === 'KeyS') { focusArea = 'roster'; focusIndex = idx[activePlayer]; updateRosterFocus(); e.preventDefault(); }
+        else if (code === 'ArrowLeft' || code === 'ArrowRight' || code === 'KeyA' || code === 'KeyD') { activePlayer = activePlayer % playerCount + 1; document.querySelectorAll('.player-tab').forEach(function (b) { b.classList.toggle('active', +b.dataset.player === activePlayer); }); refreshActiveControls(); applyRosterHighlight(); e.preventDefault(); }
       }
     }
     else if (currentScreen === 'modeSelect') {
@@ -639,7 +661,7 @@
   });
   function updateModeBtnFocus() {
     document.getElementById('modeBack').classList.toggle('focused', focusIndex === 0);
-    document.getElementById('startMatch').classList.toggle('focused', focusIndex === 1);
+    document.getElementById('modeNext').classList.toggle('focused', focusIndex === 1);
   }
 
   // mouse hover updates focus index for clickable elements
@@ -675,11 +697,13 @@
     } else if (currentScreen === 'charSelect') {
       if (p1Preview.wrestler) { p1Preview.wrestler.root.rotation.y = Math.sin(t * 0.6) * 0.3; K.poseIdle(p1Preview.wrestler, t); p1Preview.renderer.render(p1Preview.scene, p1Preview.cam); }
       if (p2Preview.wrestler) { p2Preview.wrestler.root.rotation.y = Math.sin(t * 0.6 + 1) * 0.3; K.poseIdle(p2Preview.wrestler, t); p2Preview.renderer.render(p2Preview.scene, p2Preview.cam); }
+      if (p3Preview.wrestler) { p3Preview.wrestler.root.rotation.y = Math.sin(t * 0.6 + 2) * 0.3; K.poseIdle(p3Preview.wrestler, t); p3Preview.renderer.render(p3Preview.scene, p3Preview.cam); }
+      if (p4Preview.wrestler) { p4Preview.wrestler.root.rotation.y = Math.sin(t * 0.6 + 3) * 0.3; K.poseIdle(p4Preview.wrestler, t); p4Preview.renderer.render(p4Preview.scene, p4Preview.cam); }
     }
   }
   animate();
 
-  window.addEventListener('resize', function () { resizeBg(); bgCam.aspect = innerWidth / innerHeight; bgCam.updateProjectionMatrix(); p1Preview.resize(); p2Preview.resize(); });
+  window.addEventListener('resize', function () { resizeBg(); bgCam.aspect = innerWidth / innerHeight; bgCam.updateProjectionMatrix(); p1Preview.resize(); p2Preview.resize(); p3Preview.resize(); p4Preview.resize(); });
 
   /* ================= Init ================= */
   buildRosterList();

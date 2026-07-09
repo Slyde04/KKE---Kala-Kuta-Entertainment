@@ -181,6 +181,23 @@
   </div>
 </div>
 
+<!-- =================== MATCH STRUCTURE =================== -->
+<div id="structureSelect" class="screen">
+  <div class="sub-container">
+    <div class="sub-title">MATCH STRUCTURE <span>// HOW MANY FIGHTERS?</span></div>
+    <div class="hint-text">Pick the match structure first, then the stipulation, then your fighters.</div>
+    <div class="mode-grid" id="structureGrid">
+      <div class="mode-card selected" data-players="2"><div class="mode-name">1-ON-1</div><div class="mode-desc">Classic head-to-head.</div></div>
+      <div class="mode-card" data-players="3"><div class="mode-name">TRIPLE THREAT</div><div class="mode-desc">3-way free-for-all. Any pinfall wins.</div></div>
+      <div class="mode-card" data-players="4"><div class="mode-name">FATAL 4-WAY</div><div class="mode-desc">4-way chaos. Any pinfall wins.</div></div>
+    </div>
+    <div class="mode-select-actions">
+      <button class="btn" id="structBack">BACK</button>
+      <button class="btn primary large" id="structNext">NEXT &#9654;</button>
+    </div>
+  </div>
+</div>
+
 <!-- =================== CHARACTER SELECT =================== -->
 <div id="charSelect" class="screen">
   <div class="sub-container">
@@ -255,13 +272,11 @@
 <div id="modeSelect" class="screen">
   <div class="sub-container">
     <div class="sub-title">MATCH TYPE <span>// SELECT A MODE</span></div>
-    <div class="hint-text">Pick a match type first — it decides how many fighters you'll need.</div>
+    <div class="hint-text">Pick the stipulation for this match.</div>
     <div class="mode-grid" id="modeGrid">
-      <div class="mode-card selected" data-mode="standard" data-players="2"><div class="mode-name">STANDARD</div><div class="mode-desc">Classic one-on-one. Pin or KO to win.</div></div>
-      <div class="mode-card" data-mode="table" data-players="2"><div class="mode-name">TABLE</div><div class="mode-desc">Put your opponent through a table to win.</div></div>
-      <div class="mode-card" data-mode="inferno" data-players="2"><div class="mode-name">INFERNO</div><div class="mode-desc">The ring burns. Quicker knockouts.</div></div>
-      <div class="mode-card" data-mode="triple" data-players="3"><div class="mode-name">TRIPLE THREAT</div><div class="mode-desc">3-way free-for-all. Any pinfall wins.</div></div>
-      <div class="mode-card" data-mode="fatal4" data-players="4"><div class="mode-name">FATAL 4-WAY</div><div class="mode-desc">4-way chaos. Any pinfall wins.</div></div>
+      <div class="mode-card selected" data-mode="standard"><div class="mode-name">STANDARD</div><div class="mode-desc">Pin or KO to win.</div></div>
+      <div class="mode-card" data-mode="table"><div class="mode-name">TABLE</div><div class="mode-desc">Put an opponent through a table to win.</div></div>
+      <div class="mode-card" data-mode="inferno"><div class="mode-name">INFERNO</div><div class="mode-desc">The ring burns. Quicker knockouts.</div></div>
     </div>
     <div class="mode-select-actions">
       <button class="btn" id="modeBack">BACK</button>
@@ -427,7 +442,7 @@
   }
 
   /* ================= Screen management ================= */
-  var screens = { mainMenu: 'mainMenu', charSelect: 'charSelect', modeSelect: 'modeSelect' };
+  var screens = { mainMenu: 'mainMenu', structureSelect: 'structureSelect', charSelect: 'charSelect', modeSelect: 'modeSelect' };
   var backLink = document.getElementById('backLink');
   var bgTitle = document.getElementById('bgTitle');
   function showScreen(name) {
@@ -436,6 +451,7 @@
     bgTitle.classList.toggle('dimmed', name !== 'mainMenu');
     currentScreen = name;
     if (name === 'mainMenu') { focusArea = 'menu'; focusIndex = selectedTile; updateMenuFocus(); }
+    else if (name === 'structureSelect') { focusArea = 'struct'; focusIndex = selectedStructureIndex; updateStructFocus(); }
     else if (name === 'charSelect') { focusArea = 'roster'; focusIndex = 0; updateRosterFocus(); }
     else if (name === 'modeSelect') { focusArea = 'mode'; focusIndex = selectedModeIndex; updateModeFocus(); }
   }
@@ -448,9 +464,27 @@
     t.addEventListener('click', function () {
       selectedTile = i; updateMenuFocus();
       var action = t.dataset.action;
-      if (action === 'play') showScreen('modeSelect');
+      if (action === 'play') showScreen('structureSelect');
       else if (action === 'nav') window.location.href = t.dataset.href;
     });
+  });
+
+  /* ================= MATCH STRUCTURE (1-on-1 / triple threat / fatal 4-way) ================= */
+  var structureCards = document.querySelectorAll('#structureGrid .mode-card');
+  var selectedStructureIndex = 0;
+  function updateStructFocus() { structureCards.forEach(function (c, i) { c.classList.toggle('focused', i === focusIndex); }); }
+  structureCards.forEach(function (card, i) {
+    card.addEventListener('click', function () {
+      selectedStructureIndex = i; focusIndex = i;
+      structureCards.forEach(function (c) { c.classList.toggle('selected', c === card); });
+      updateStructFocus();
+    });
+  });
+  document.getElementById('structBack').addEventListener('click', function () { showScreen('mainMenu'); });
+  document.getElementById('structNext').addEventListener('click', function () {
+    var card = document.querySelector('#structureGrid .mode-card.selected') || structureCards[0];
+    setPlayerCount(+card.dataset.players || 2);
+    showScreen('modeSelect');
   });
 
   /* ================= CHARACTER SELECT (generic for 2-4 players) ================= */
@@ -556,7 +590,7 @@
   });
 
   /* ================= MODE SELECT ================= */
-  var modeCards = document.querySelectorAll('.mode-card');
+  var modeCards = document.querySelectorAll('#modeGrid .mode-card');
   var selectedMode = 'standard', selectedModeIndex = 0;
   function updateModeFocus() { modeCards.forEach(function (c, i) { c.classList.toggle('focused', i === focusIndex); }); }
   modeCards.forEach(function (card, i) {
@@ -566,12 +600,8 @@
       updateModeFocus();
     });
   });
-  document.getElementById('modeBack').addEventListener('click', function () { showScreen('mainMenu'); });
-  document.getElementById('modeNext').addEventListener('click', function () {
-    var card = document.querySelector('.mode-card.selected') || modeCards[0];
-    setPlayerCount(+card.dataset.players || 2);
-    showScreen('charSelect');
-  });
+  document.getElementById('modeBack').addEventListener('click', function () { showScreen('structureSelect'); });
+  document.getElementById('modeNext').addEventListener('click', function () { showScreen('charSelect'); });
   function startMatch() {
     var match = { matchType: selectedMode, playerCount: playerCount };
     for (var n = 1; n <= playerCount; n++) {
@@ -595,7 +625,8 @@
   /* ================= Back link (top-right) ================= */
   backLink.addEventListener('click', function (e) {
     e.preventDefault();
-    if (currentScreen === 'modeSelect') showScreen('mainMenu');
+    if (currentScreen === 'structureSelect') showScreen('mainMenu');
+    else if (currentScreen === 'modeSelect') showScreen('structureSelect');
     else if (currentScreen === 'charSelect') showScreen('modeSelect');
     else showScreen('mainMenu');
   });
@@ -605,8 +636,15 @@
     if (currentScreen === 'mainMenu') {
       var t = tiles[selectedTile];
       var action = t.dataset.action;
-      if (action === 'play') showScreen('modeSelect');
+      if (action === 'play') showScreen('structureSelect');
       else if (action === 'nav') window.location.href = t.dataset.href;
+    } else if (currentScreen === 'structureSelect') {
+      if (focusArea === 'struct') {
+        structureCards[focusIndex].click();
+      } else if (focusArea === 'structbtn') {
+        if (focusIndex === 0) showScreen('mainMenu');
+        else document.getElementById('structNext').click();
+      }
     } else if (currentScreen === 'charSelect') {
       if (focusArea === 'roster') {
         pickRoster(focusIndex);
@@ -622,7 +660,7 @@
       if (focusArea === 'mode') {
         modeCards[focusIndex].click();
       } else if (focusArea === 'modebtn') {
-        if (focusIndex === 0) showScreen('mainMenu');
+        if (focusIndex === 0) showScreen('structureSelect');
         else document.getElementById('modeNext').click();
       }
     }
@@ -631,12 +669,22 @@
   window.addEventListener('keydown', function (e) {
     var code = e.code;
     if (code === 'Enter') { e.preventDefault(); activateFocused(); return; }
-    if (code === 'Escape') { e.preventDefault(); if (currentScreen !== 'mainMenu') { if (currentScreen === 'charSelect') showScreen('modeSelect'); else showScreen('mainMenu'); } return; }
+    if (code === 'Escape') { e.preventDefault(); if (currentScreen !== 'mainMenu') { if (currentScreen === 'charSelect') showScreen('modeSelect'); else if (currentScreen === 'modeSelect') showScreen('structureSelect'); else showScreen('mainMenu'); } return; }
     if (code === 'Backspace') { e.preventDefault(); backLink.click(); return; }
 
     if (currentScreen === 'mainMenu') {
       if (code === 'ArrowLeft' || code === 'KeyA') { selectedTile = (selectedTile - 1 + tiles.length) % tiles.length; updateMenuFocus(); e.preventDefault(); }
       else if (code === 'ArrowRight' || code === 'KeyD') { selectedTile = (selectedTile + 1) % tiles.length; updateMenuFocus(); e.preventDefault(); }
+    }
+    else if (currentScreen === 'structureSelect') {
+      if (focusArea === 'struct') {
+        if (code === 'ArrowLeft' || code === 'KeyA') { focusIndex = (focusIndex - 1 + structureCards.length) % structureCards.length; updateStructFocus(); e.preventDefault(); }
+        else if (code === 'ArrowRight' || code === 'KeyD') { focusIndex = (focusIndex + 1) % structureCards.length; updateStructFocus(); e.preventDefault(); }
+        else if (code === 'ArrowDown' || code === 'KeyS') { focusArea = 'structbtn'; focusIndex = 1; updateStructBtnFocus(); e.preventDefault(); }
+      } else if (focusArea === 'structbtn') {
+        if (code === 'ArrowLeft' || code === 'ArrowRight' || code === 'KeyA' || code === 'KeyD') { focusIndex = focusIndex === 0 ? 1 : 0; updateStructBtnFocus(); e.preventDefault(); }
+        else if (code === 'ArrowUp' || code === 'KeyW') { focusArea = 'struct'; updateStructFocus(); e.preventDefault(); }
+      }
     }
     else if (currentScreen === 'charSelect') {
       if (focusArea === 'roster') {
@@ -663,10 +711,15 @@
     document.getElementById('modeBack').classList.toggle('focused', focusIndex === 0);
     document.getElementById('modeNext').classList.toggle('focused', focusIndex === 1);
   }
+  function updateStructBtnFocus() {
+    document.getElementById('structBack').classList.toggle('focused', focusIndex === 0);
+    document.getElementById('structNext').classList.toggle('focused', focusIndex === 1);
+  }
 
   // mouse hover updates focus index for clickable elements
   rosterListEl.addEventListener('mouseover', function (e) { var r = e.target.closest('.roster-row'); if (r) { focusArea = 'roster'; focusIndex = +r.dataset.index; updateRosterFocus(); } });
   modeCards.forEach(function (c, i) { c.addEventListener('mouseover', function () { focusArea = 'mode'; focusIndex = i; }); });
+  structureCards.forEach(function (c, i) { c.addEventListener('mouseover', function () { focusArea = 'struct'; focusIndex = i; }); });
 
   /* ================= Menu music (guitar only, plays in every menu) ================= */
   K.unlockAudio();
@@ -684,7 +737,7 @@
     requestAnimationFrame(animate);
     var t = clock.getElapsedTime();
     var dt = Math.min(0.05, t - lastT); lastT = t;
-    if (currentScreen === 'mainMenu' || currentScreen === 'modeSelect') {
+    if (currentScreen === 'mainMenu' || currentScreen === 'structureSelect' || currentScreen === 'modeSelect') {
       updateDemoFighter(demoA, dt, t);
       updateDemoFighter(demoB, dt, t);
       // gentle crowd sway

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Teko:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  :root { --p1-color: #ff4466; --p2-color: #44aaff; --accent: #ffee44; }
+  :root { --p1-color: #ff4466; --p2-color: #44aaff; --p3-color: #ffaa22; --p4-color: #aa66ff; --accent: #ffee44; }
   * { margin:0; padding:0; box-sizing:border-box; }
   body { overflow:hidden; background:#08080f; font-family:'Rajdhani',sans-serif; color:#fff; touch-action:none; user-select:none; -webkit-user-select:none; }
   canvas { display:block; z-index: 1; position: absolute; top: 0; left: 0; }
@@ -17,6 +17,9 @@
   .panel { background:rgba(0,0,0,0.65); border:2px solid; padding:10px 16px; min-width:220px; backdrop-filter:blur(6px); }
   .panel.p1 { border-color:var(--p1-color); box-shadow:0 0 20px rgba(255,68,102,0.3); }
   .panel.p2 { border-color:var(--p2-color); box-shadow:0 0 20px rgba(68,170,255,0.3); text-align:right; }
+  .panel.p3 { border-color:var(--p3-color); box-shadow:0 0 20px rgba(255,170,34,0.3); }
+  .panel.p4 { border-color:var(--p4-color); box-shadow:0 0 20px rgba(170,102,255,0.3); text-align:right; }
+  .panel.compact { min-width:160px; padding:7px 12px; }
   .name { font-size:14px; font-weight:bold; letter-spacing:2px; margin-bottom:6px; }
   .bar { height:10px; background:#1a1a25; margin:3px 0; position:relative; overflow:hidden; border:1px solid #333; }
   .bar-fill { height:100%; transition:width 0.12s ease-out; }
@@ -111,6 +114,8 @@
 
 <div id="hud">
   <div class="panel p1"><div class="name">P1</div><div class="bar"><div class="bar-fill health-fill" id="p1hp" style="width:100%"></div></div><div class="bar"><div class="bar-fill momentum-fill" id="p1mom" style="width:0%"></div></div><div class="bar" id="p1infernoRow" style="display:none;"><div class="bar-fill inferno-fill" id="p1inferno" style="width:0%"></div></div><div class="state" id="p1state">IDLE</div><div class="stats" id="p1stats">HITS: 0 | KD: 0</div><div class="match-type-badge" id="p1matchtype"></div></div>
+  <div class="panel p3" id="p3Panel" style="display:none;"><div class="name">P3</div><div class="bar"><div class="bar-fill health-fill" id="p3hp" style="width:100%"></div></div><div class="bar"><div class="bar-fill momentum-fill" id="p3mom" style="width:0%"></div></div><div class="bar" id="p3infernoRow" style="display:none;"><div class="bar-fill inferno-fill" id="p3inferno" style="width:0%"></div></div><div class="state" id="p3state">IDLE</div><div class="stats" id="p3stats">HITS: 0 | KD: 0</div></div>
+  <div class="panel p4" id="p4Panel" style="display:none;"><div class="name">P4</div><div class="bar"><div class="bar-fill health-fill" id="p4hp" style="width:100%"></div></div><div class="bar"><div class="bar-fill momentum-fill" id="p4mom" style="width:0%"></div></div><div class="bar" id="p4infernoRow" style="display:none;"><div class="bar-fill inferno-fill" id="p4inferno" style="width:0%"></div></div><div class="state" id="p4state">IDLE</div><div class="stats" id="p4stats">HITS: 0 | KD: 0</div></div>
   <div class="panel p2"><div class="name">P2</div><div class="bar"><div class="bar-fill health-fill" id="p2hp" style="width:100%"></div></div><div class="bar"><div class="bar-fill momentum-fill" id="p2mom" style="width:0%"></div></div><div class="bar" id="p2infernoRow" style="display:none;"><div class="bar-fill inferno-fill" id="p2inferno" style="width:0%"></div></div><div class="state" id="p2state">IDLE</div><div class="stats" id="p2stats">HITS: 0 | KD: 0</div><div class="match-type-badge" id="p2matchtype"></div></div>
 </div>
 <div id="weaponP1" class="weapon-indicator p1"></div>
@@ -498,7 +503,7 @@
   var pinWheel = { active: false, phase: 'active', countIndex: 0, angle: 0, speed: 0, revDurations: [2.6, 2.6, 2.6], targetWidths: [70, 70, 70], targetStart: 0, targetWidth: 0, bufferWidth: 14, kickedOut: false, closeCallFlash: 0, gapTimer: 0, audio: null };
   function polarPt(cx, cy, r, angDeg) { var a = (angDeg - 90) * Math.PI / 180; return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) }; }
   function describeArc(cx, cy, r, startDeg, endDeg) { var s = polarPt(cx, cy, r, endDeg), e = polarPt(cx, cy, r, startDeg); var large = (endDeg - startDeg) <= 180 ? '0' : '1'; return ['M', s.x, s.y, 'A', r, r, 0, large, 0, e.x, e.y].join(' '); }
-  function resetPinHint(opp) { document.getElementById('pinHint').className = 'pin-hint'; document.getElementById('pinHint').textContent = '[ ' + fmt(opp.isP1 ? keymaps.p1.punch : keymaps.p2.punch) + ' ] TIME IT!'; }
+  function resetPinHint(opp) { document.getElementById('pinHint').className = 'pin-hint'; document.getElementById('pinHint').textContent = '[ ' + fmt(playerKeymap(opp).punch) + ' ] TIME IT!'; }
   function rollPinDifficulty(opp) {
     var healthFactor = 1 - Math.max(0, Math.min(100, opp.health)) / 100; // 0 = full health, 1 = near dead
     var baseRev = 2.6 - healthFactor * 1.1;          // seconds per revolution at "normal" pace
@@ -530,8 +535,8 @@
     pinWheel.active = true; pinWheel.phase = 'active'; pinWheel.countIndex = 0; pinWheel.kickedOut = false; pinWheel.closeCallFlash = 0; pinWheel.gapTimer = 0; pinWheel.angle = 0;
     rollPinDifficulty(opp); rollPinCountVisuals();
     document.getElementById('pinTitle').textContent = 'KICK OUT!';
-    document.getElementById('pinTitle').style.color = opp.isP1 ? 'var(--p1-color)' : 'var(--p2-color)';
-    document.getElementById('pinKeyLabel').textContent = fmt(opp.isP1 ? keymaps.p1.punch : keymaps.p2.punch);
+    document.getElementById('pinTitle').style.color = playerColor(opp);
+    document.getElementById('pinKeyLabel').textContent = fmt(playerKeymap(opp).punch);
     document.getElementById('pinWheelSvg').style.visibility = 'visible';
     document.getElementById('pinCount').style.opacity = '0';
     resetPinHint(opp);
@@ -559,7 +564,7 @@
       document.getElementById('pinWheelSvg').style.visibility = 'hidden';
       document.getElementById('pinHint').className = 'pin-hint pin-count-flash';
       document.getElementById('pinHint').textContent = 'COUNT ' + (pinWheel.countIndex + 1) + '!';
-      var pc = document.getElementById('pinCount'); pc.textContent = (pinWheel.countIndex + 1); pc.style.color = opp.isP1 ? 'var(--p1-color)' : 'var(--p2-color)'; pc.style.opacity = '1';
+      var pc = document.getElementById('pinCount'); pc.textContent = (pinWheel.countIndex + 1); pc.style.color = playerColor(opp); pc.style.opacity = '1';
     }
   }
   /* Returns 'hit' | 'close' | 'miss' for the current needle angle vs target/buffer zones. */
@@ -842,7 +847,7 @@
   var gameOver = false, resetTimer = null;
   function triggerWin(winner, reason) {
     if (gameOver) return; gameOver = true;
-    showWinner(winner.name, winner.isP1 ? '#ff4466' : '#44aaff');
+    showWinner(winner.name, playerHex(winner));
     cameraShake = 0.8; hidePinUI();
     if (reason) flashMessage(reason, '#ff44aa');
     crowdEvent(1.0);
@@ -874,19 +879,36 @@
   var gamepadState = { p1: { connected: false, index: -1 }, p2: { connected: false, index: -1 } };
   function pollGamepads() { for (var k in gp1Keys) gp1Keys[k] = false; for (var k2 in gp2Keys) gp2Keys[k2] = false; var gps = navigator.getGamepads ? navigator.getGamepads() : []; var conn = []; for (var i = 0; i < gps.length; i++) if (gps[i] && gps[i].connected) conn.push(gps[i]); if (conn.length >= 1) { gamepadState.p1.connected = true; gamepadState.p1.index = conn[0].index; readGamepad(conn[0], gp1Keys, getCodesArray(keymaps.p1)); } else { gamepadState.p1.connected = false; gamepadState.p1.index = -1; } if (conn.length >= 2) { gamepadState.p2.connected = true; gamepadState.p2.index = conn[1].index; readGamepad(conn[1], gp2Keys, getCodesArray(keymaps.p2)); } else { gamepadState.p2.connected = false; gamepadState.p2.index = -1; } }
   function readGamepad(gp, tk, codes) { var lx = gp.axes[0] || 0, ly = gp.axes[1] || 0; if (lx > K.STICK_DEADZONE) tk[codes[3]] = true; if (lx < -K.STICK_DEADZONE) tk[codes[2]] = true; if (ly > K.STICK_DEADZONE) tk[codes[1]] = true; if (ly < -K.STICK_DEADZONE) tk[codes[0]] = true; if (gp.buttons[12] && gp.buttons[12].pressed) tk[codes[0]] = true; if (gp.buttons[13] && gp.buttons[13].pressed) tk[codes[1]] = true; if (gp.buttons[14] && gp.buttons[14].pressed) tk[codes[2]] = true; if (gp.buttons[15] && gp.buttons[15].pressed) tk[codes[3]] = true; if (gp.buttons[0] && gp.buttons[0].pressed) tk[codes[5]] = true; if (gp.buttons[1] && gp.buttons[1].pressed) tk[codes[6]] = true; if (gp.buttons[2] && gp.buttons[2].pressed) tk[codes[7]] = true; if (gp.buttons[3] && gp.buttons[3].pressed) tk[codes[8]] = true; if ((gp.buttons[4] && gp.buttons[4].pressed) || (gp.buttons[5] && gp.buttons[5].pressed) || (gp.buttons[6] && gp.buttons[6].value > 0.5) || (gp.buttons[7] && gp.buttons[7].value > 0.5)) tk[codes[4]] = true; }
-  function mergeKeys() { var p1c = getCodesArray(keymaps.p1), p2c = getCodesArray(keymaps.p2); for (var i = 0; i < p1c.length; i++) { var c = p1c[i]; var v = !!keysKeyboard[c]; if (gamepadState.p1.connected) v = v || !!gp1Keys[c]; keys[c] = v; } for (var j = 0; j < p2c.length; j++) { var c2 = p2c[j]; var v2 = !!keysKeyboard[c2]; if (gamepadState.p2.connected) v2 = v2 || !!gp2Keys[c2]; keys[c2] = v2; } }
+  function mergeKeys() {
+    var p1c = getCodesArray(keymaps.p1), p2c = getCodesArray(keymaps.p2);
+    for (var i = 0; i < p1c.length; i++) { var c = p1c[i]; var v = !!keysKeyboard[c]; if (gamepadState.p1.connected) v = v || !!gp1Keys[c]; keys[c] = v; }
+    for (var j = 0; j < p2c.length; j++) { var c2 = p2c[j]; var v2 = !!keysKeyboard[c2]; if (gamepadState.p2.connected) v2 = v2 || !!gp2Keys[c2]; keys[c2] = v2; }
+    /* P3/P4 are keyboard-only for now — no gamepad slot for them yet. */
+    if (fighter3) { var p3c = getCodesArray(keymaps.p3); for (var k = 0; k < p3c.length; k++) { keys[p3c[k]] = !!keysKeyboard[p3c[k]]; } }
+    if (fighter4) { var p4c = getCodesArray(keymaps.p4); for (var m = 0; m < p4c.length; m++) { keys[p4c[m]] = !!keysKeyboard[p4c[m]]; } }
+  }
 
   /* ---- Assign controllers (with AI where needed) ---- */
-  fighter1.isAI = !!match.p1IsAI; fighter2.isAI = !!match.p2IsAI;
   function assignControllers() {
-    fighter1.opponent = fighter2; fighter2.opponent = fighter1;
+    if (fighters.length === 2) { fighter1.opponent = fighter2; fighter2.opponent = fighter1; }
+    fighter1.isAI = !!match.p1IsAI; fighter2.isAI = !!match.p2IsAI;
     controller1 = K.createController(wrestler1, fighter1.isAI ? K.createAIInput(fighter1, match.p1Difficulty || 'normal', keys) : inputP1);
     controller2 = K.createController(wrestler2, fighter2.isAI ? K.createAIInput(fighter2, match.p2Difficulty || 'normal', keys) : inputP2);
     fighter1.controller = controller1; fighter2.controller = controller2;
     fighter1.aiInput = fighter1.isAI ? controller1.input : null;
     fighter2.aiInput = fighter2.isAI ? controller2.input : null;
+    if (fighter3) {
+      fighter3.isAI = !!match.p3IsAI;
+      controller3 = K.createController(wrestler3, fighter3.isAI ? K.createAIInput(fighter3, match.p3Difficulty || 'normal', keys) : inputP3);
+      fighter3.controller = controller3; fighter3.aiInput = fighter3.isAI ? controller3.input : null;
+    }
+    if (fighter4) {
+      fighter4.isAI = !!match.p4IsAI;
+      controller4 = K.createController(wrestler4, fighter4.isAI ? K.createAIInput(fighter4, match.p4Difficulty || 'normal', keys) : inputP4);
+      fighter4.controller = controller4; fighter4.aiInput = fighter4.isAI ? controller4.input : null;
+    }
   }
-  var controller1, controller2;
+  var controller1, controller2, controller3, controller4;
   assignControllers();
 
   /* ---- Touch controls ---- */
@@ -947,10 +969,44 @@
   function showNameCard(config) { var c = document.getElementById('nameCard'); document.getElementById('nameCardName').textContent = config.name; document.getElementById('nameCardSubtitle').textContent = config.subtitle; c.style.color = config.themeColor; document.getElementById('nameCardBar').style.color = config.themeColor; document.getElementById('nameCardText').style.borderColor = config.themeColor; c.classList.remove('exiting'); c.classList.add('visible'); }
   function hideNameCard() { var c = document.getElementById('nameCard'); c.classList.remove('visible'); c.classList.add('exiting'); }
 
-  var ENTRANCE_CONFIGS = [
-    { spawnPos: new THREE.Vector3(-2, 0, 19), apronPos: new THREE.Vector3(-2, 0, 7), ringPos: new THREE.Vector3(K.COMBAT_START_P1.x, 0, K.COMBAT_START_P1.z), walkFacing: Math.PI, ringFacing: K.COMBAT_START_P1.facing, cameraStart: new THREE.Vector3(-10, 2, 24), cameraStartTarget: new THREE.Vector3(-2, 1.5, 19), cameraEnd: new THREE.Vector3(-7, 3, 21), cameraEndTarget: new THREE.Vector3(-2, 1.5, 19), cameraWalkOffset: new THREE.Vector3(5, 2.5, 0), cameraFinish: new THREE.Vector3(0, 7, 14), cameraFinishTarget: new THREE.Vector3(0, 1.4, 0), themeColor: '#ff4466', themeColorHex: 0xff4466, name: p1.name, subtitle: 'KKE SUPERSTAR', config: p1 },
-    { spawnPos: new THREE.Vector3(2, 0, -19), apronPos: new THREE.Vector3(2, 0, -7), ringPos: new THREE.Vector3(K.COMBAT_START_P2.x, 0, K.COMBAT_START_P2.z), walkFacing: 0, ringFacing: K.COMBAT_START_P2.facing, cameraStart: new THREE.Vector3(10, 2, -24), cameraStartTarget: new THREE.Vector3(2, 1.5, -19), cameraEnd: new THREE.Vector3(7, 3, -21), cameraEndTarget: new THREE.Vector3(2, 1.5, -19), cameraWalkOffset: new THREE.Vector3(-5, 2.5, 0), cameraFinish: new THREE.Vector3(0, 9, 15), cameraFinishTarget: new THREE.Vector3(0, 1.4, 0), themeColor: '#44aaff', themeColorHex: 0x44aaff, name: p2.name, subtitle: 'KKE SUPERSTAR', config: p2 }
-  ];
+  /* Generic entrance camera framing, used ONLY for 3-4 player matches (the
+     4-corner spread has no single "head-on" axis to hand-tune around like the
+     2-player case does). Computed algorithmically from the walk direction so
+     it always frames the wrestler sensibly, even if less cinematic than the
+     hand-placed 2-player cameras below. */
+  function buildMultiEntranceConfig(idx, spawnPos, apronPos, walkFacing, ringPos, ringFacing, themeColor, themeColorHex, wrestlerConfig, wrestlerName) {
+    var dir = new THREE.Vector3(apronPos.x - spawnPos.x, 0, apronPos.z - spawnPos.z).normalize();
+    var perp = new THREE.Vector3(-dir.z, 0, dir.x);
+    var camStart = new THREE.Vector3().copy(spawnPos).addScaledVector(dir, -8).addScaledVector(perp, 8); camStart.y = 2;
+    var camStartTarget = new THREE.Vector3(spawnPos.x, 1.5, spawnPos.z);
+    var camEnd = new THREE.Vector3().copy(spawnPos).addScaledVector(dir, -3).addScaledVector(perp, 5); camEnd.y = 3;
+    var camWalkOffset = new THREE.Vector3().copy(perp).multiplyScalar(5); camWalkOffset.y = 2.5;
+    var camFinish = new THREE.Vector3(0, 7 + idx * 0.7, 14 - idx * 2);
+    var camFinishTarget = new THREE.Vector3(0, 1.4, 0);
+    return { spawnPos: spawnPos, apronPos: apronPos, ringPos: ringPos, walkFacing: walkFacing, ringFacing: ringFacing, cameraStart: camStart, cameraStartTarget: camStartTarget, cameraEnd: camEnd, cameraEndTarget: camStartTarget.clone(), cameraWalkOffset: camWalkOffset, cameraFinish: camFinish, cameraFinishTarget: camFinishTarget, themeColor: themeColor, themeColorHex: themeColorHex, name: wrestlerName, subtitle: 'KKE SUPERSTAR', config: wrestlerConfig };
+  }
+
+  var ENTRANCE_CONFIGS;
+  if (playerCount >= 3) {
+    var multiSetups = [
+      { spawnPos: new THREE.Vector3(-2, 0, 19), apronPos: new THREE.Vector3(-2, 0, 7), walkFacing: Math.PI, themeColor: '#ff4466', themeColorHex: 0xff4466 },
+      { spawnPos: new THREE.Vector3(2, 0, -19), apronPos: new THREE.Vector3(2, 0, -7), walkFacing: 0, themeColor: '#44aaff', themeColorHex: 0x44aaff },
+      { spawnPos: new THREE.Vector3(-19, 0, -2), apronPos: new THREE.Vector3(-7, 0, -2), walkFacing: Math.PI / 2, themeColor: '#ffaa22', themeColorHex: 0xffaa22 },
+      { spawnPos: new THREE.Vector3(19, 0, 2), apronPos: new THREE.Vector3(7, 0, 2), walkFacing: -Math.PI / 2, themeColor: '#aa66ff', themeColorHex: 0xaa66ff }
+    ];
+    var pConfigsAll = [p1, p2, p3, p4];
+    ENTRANCE_CONFIGS = [];
+    for (var ei = 0; ei < playerCount; ei++) {
+      var su = multiSetups[ei];
+      var rp = new THREE.Vector3(K.COMBAT_START_MULTI[ei].x, 0, K.COMBAT_START_MULTI[ei].z);
+      ENTRANCE_CONFIGS.push(buildMultiEntranceConfig(ei, su.spawnPos, su.apronPos, su.walkFacing, rp, K.COMBAT_START_MULTI[ei].facing, su.themeColor, su.themeColorHex, pConfigsAll[ei], pConfigsAll[ei].name));
+    }
+  } else {
+    ENTRANCE_CONFIGS = [
+      { spawnPos: new THREE.Vector3(-2, 0, 19), apronPos: new THREE.Vector3(-2, 0, 7), ringPos: new THREE.Vector3(K.COMBAT_START_P1.x, 0, K.COMBAT_START_P1.z), walkFacing: Math.PI, ringFacing: K.COMBAT_START_P1.facing, cameraStart: new THREE.Vector3(-10, 2, 24), cameraStartTarget: new THREE.Vector3(-2, 1.5, 19), cameraEnd: new THREE.Vector3(-7, 3, 21), cameraEndTarget: new THREE.Vector3(-2, 1.5, 19), cameraWalkOffset: new THREE.Vector3(5, 2.5, 0), cameraFinish: new THREE.Vector3(0, 7, 14), cameraFinishTarget: new THREE.Vector3(0, 1.4, 0), themeColor: '#ff4466', themeColorHex: 0xff4466, name: p1.name, subtitle: 'KKE SUPERSTAR', config: p1 },
+      { spawnPos: new THREE.Vector3(2, 0, -19), apronPos: new THREE.Vector3(2, 0, -7), ringPos: new THREE.Vector3(K.COMBAT_START_P2.x, 0, K.COMBAT_START_P2.z), walkFacing: 0, ringFacing: K.COMBAT_START_P2.facing, cameraStart: new THREE.Vector3(10, 2, -24), cameraStartTarget: new THREE.Vector3(2, 1.5, -19), cameraEnd: new THREE.Vector3(7, 3, -21), cameraEndTarget: new THREE.Vector3(2, 1.5, -19), cameraWalkOffset: new THREE.Vector3(-5, 2.5, 0), cameraFinish: new THREE.Vector3(0, 9, 15), cameraFinishTarget: new THREE.Vector3(0, 1.4, 0), themeColor: '#44aaff', themeColorHex: 0x44aaff, name: p2.name, subtitle: 'KKE SUPERSTAR', config: p2 }
+    ];
+  }
 
   /* Entrance timing (per fighter, phases 0-5): spawn hold -> cam pan -> walk down
      ramp -> vault into the ring -> climb a turnbuckle & pose while the camera
@@ -1029,11 +1085,15 @@
     state: 'idle', sequences: [], currentIndex: 0, currentSeq: null, transitionTimer: 0, fallbackTimeout: null,
     transFromCam: new THREE.Vector3(), transFromTarget: new THREE.Vector3(), transToCam: new THREE.Vector3(), transToTarget: new THREE.Vector3(),
     start: function () {
-      controls.enabled = false; wrestler1.root.visible = false; wrestler2.root.visible = false;
-      this.sequences = [createEntranceSequence(fighter1, ENTRANCE_CONFIGS[0], null), createEntranceSequence(fighter2, ENTRANCE_CONFIGS[1], null)];
+      controls.enabled = false;
+      wrestler1.root.visible = false; wrestler2.root.visible = false;
+      if (wrestler3) wrestler3.root.visible = false;
+      if (wrestler4) wrestler4.root.visible = false;
+      this.sequences = [];
+      for (var si = 0; si < fighters.length; si++) this.sequences.push(createEntranceSequence(fighters[si], ENTRANCE_CONFIGS[si], null));
       this.currentIndex = 0; this.state = 'running'; this.startCurrent();
-      // safety timeout: 2x expected ~50s
-      this.fallbackTimeout = setTimeout(function () { if (entranceManager.state !== 'done') { console.warn('Entrance timeout, forcing combat'); entranceManager.finish(); } }, 80000);
+      // safety timeout: roughly 2x expected total entrance time for however many fighters there are
+      this.fallbackTimeout = setTimeout(function () { if (entranceManager.state !== 'done') { console.warn('Entrance timeout, forcing combat'); entranceManager.finish(); } }, 40000 * fighters.length);
     },
     startCurrent: function () {
       var c = ENTRANCE_CONFIGS[this.currentIndex], s = this.sequences[this.currentIndex], f = s.fighter;
@@ -1095,46 +1155,61 @@
     }
     for (var i = 0; i < fighters.length; i++) { var f = fighters[i]; f.health = 100; f.momentum = 0; f.infernoMeter = 0; f.comboStreak = 0; f.punchHits = 0; f.knockdowns = 0; f.state = 'idle'; f.stateTimer = 0; f.immuneTimer = 0; f.knockback.set(0, 0, 0); f.holdingWeapon = null; f.finisherReady = false; f.faintedByPin = false; f.pendingKnockdown = false; f.reversalAttempted = false; f.punchHasHit = false; f.pinMeter = 0.5; f.pinTimer = 0; }
     controls.enabled = true; controls._target.set(0, 1.4, 0); controls._spherical.radius = 15; controls._spherical.phi = 1.05; controls._spherical.theta = 0; controls.update();
-    fighter1.rig.root.position.set(K.COMBAT_START_P1.x, fighter1.standY, K.COMBAT_START_P1.z); fighter2.rig.root.position.set(K.COMBAT_START_P2.x, fighter2.standY, K.COMBAT_START_P2.z);
-    fighter1.rig.root.rotation.y = K.COMBAT_START_P1.facing; fighter2.rig.root.rotation.y = K.COMBAT_START_P2.facing;
-    fighter1.controller.facing = K.COMBAT_START_P1.facing; fighter2.controller.facing = K.COMBAT_START_P2.facing;
-    fighter1.rig.root.visible = true; fighter2.rig.root.visible = true;
-    setState(fighter1, 'idle'); setState(fighter2, 'idle');
-    K.resetLimb(fighter1.rig.armL); K.resetLimb(fighter1.rig.armR); K.resetLimb(fighter2.rig.armL); K.resetLimb(fighter2.rig.armR);
+    /* Position everyone from ENTRANCE_CONFIGS' ringPos/ringFacing — already
+       correctly computed per fighter for both the 2-player and 3-4 player
+       (COMBAT_START_MULTI) layouts, so this can't drift out of sync with
+       where the entrance sequence actually leaves them. */
+    for (var ri = 0; ri < fighters.length; ri++) {
+      var rf = fighters[ri], rc = ENTRANCE_CONFIGS[ri];
+      rf.rig.root.position.set(rc.ringPos.x, rf.standY, rc.ringPos.z);
+      rf.rig.root.rotation.y = rc.ringFacing;
+      rf.controller.facing = rc.ringFacing;
+      rf.rig.root.visible = true;
+      setState(rf, 'idle');
+      K.resetLimb(rf.rig.armL); K.resetLimb(rf.rig.armR);
+    }
     document.getElementById('hud').classList.add('visible'); document.getElementById('crowdMeter').classList.add('visible'); document.getElementById('skipHint').classList.remove('visible');
     showControlPanels(); flashMessage('FIGHT!', '#ffee44'); crowdEvent(0.8);
   }
 
   /* ---- HUD / prompt ---- */
+  function updatePanelBars(prefix, f) {
+    document.getElementById(prefix + 'hp').style.width = f.health + '%';
+    var m = document.getElementById(prefix + 'mom'); m.style.width = f.momentum + '%'; m.classList.toggle('full', f.finisherReady);
+    document.getElementById(prefix + 'state').innerHTML = f.state.toUpperCase() + (f.finisherReady ? ' <span class="finisher">&#9733;</span>' : '');
+    document.getElementById(prefix + 'stats').textContent = 'HITS: ' + f.punchHits + ' | KD: ' + f.knockdowns;
+    var ir = document.getElementById(prefix + 'infernoRow');
+    if (currentMatchType === 'inferno') { ir.style.display = 'block'; var inf = document.getElementById(prefix + 'inferno'); inf.style.width = f.infernoMeter + '%'; inf.classList.toggle('full', f.infernoMeter >= 100); }
+    else { ir.style.display = 'none'; }
+  }
   function updateHUD() {
-    document.getElementById('p1hp').style.width = fighter1.health + '%';
-    var m1 = document.getElementById('p1mom'); m1.style.width = fighter1.momentum + '%'; m1.classList.toggle('full', fighter1.finisherReady);
-    document.getElementById('p1state').innerHTML = fighter1.state.toUpperCase() + (fighter1.finisherReady ? ' <span class="finisher">&#9733;</span>' : '');
-    document.getElementById('p1stats').textContent = 'HITS: ' + fighter1.punchHits + ' | KD: ' + fighter1.knockdowns;
-    document.getElementById('p2hp').style.width = fighter2.health + '%';
-    var m2 = document.getElementById('p2mom'); m2.style.width = fighter2.momentum + '%'; m2.classList.toggle('full', fighter2.finisherReady);
-    document.getElementById('p2state').innerHTML = fighter2.state.toUpperCase() + (fighter2.finisherReady ? ' <span class="finisher">&#9733;</span>' : '');
-    document.getElementById('p2stats').textContent = 'HITS: ' + fighter2.punchHits + ' | KD: ' + fighter2.knockdowns;
+    updatePanelBars('p1', fighter1); updatePanelBars('p2', fighter2);
+    /* P3/P4 panels only exist for triple threat / fatal 4-way; shrink all
+       panels a touch when all 4 are on screen so they fit comfortably. */
+    var p3Panel = document.getElementById('p3Panel'), p4Panel = document.getElementById('p4Panel');
+    if (fighter3) { p3Panel.style.display = 'block'; updatePanelBars('p3', fighter3); } else p3Panel.style.display = 'none';
+    if (fighter4) { p4Panel.style.display = 'block'; updatePanelBars('p4', fighter4); } else p4Panel.style.display = 'none';
+    var isCompact = fighters.length >= 4;
+    document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('compact', isCompact); });
     document.getElementById('crowdBar-fill').style.width = (crowdExcitement * 100) + '%';
-    var ir1 = document.getElementById('p1infernoRow'), ir2 = document.getElementById('p2infernoRow');
-    if (currentMatchType === 'inferno') {
-      ir1.style.display = 'block'; ir2.style.display = 'block';
-      var if1 = document.getElementById('p1inferno'); if1.style.width = fighter1.infernoMeter + '%'; if1.classList.toggle('full', fighter1.infernoMeter >= 100);
-      var if2 = document.getElementById('p2inferno'); if2.style.width = fighter2.infernoMeter + '%'; if2.classList.toggle('full', fighter2.infernoMeter >= 100);
-    } else { ir1.style.display = 'none'; ir2.style.display = 'none'; }
     var wp1 = document.getElementById('weaponP1'), wp2 = document.getElementById('weaponP2');
     if (fighter1.holdingWeapon) { wp1.textContent = '\u2694 ' + fighter1.holdingWeapon.type.toUpperCase(); wp1.classList.add('visible'); } else wp1.classList.remove('visible');
     if (fighter2.holdingWeapon) { wp2.textContent = '\u2694 ' + fighter2.holdingWeapon.type.toUpperCase(); wp2.classList.add('visible'); } else wp2.classList.remove('visible');
     if (touchState.isTouch) document.getElementById('btnFinisher').classList.toggle('ready', fighter1.finisherReady);
   }
   function fmt(code) { if (!code) return 'None'; if (code === 'ShiftLeft') return 'L-Shift'; if (code === 'ShiftRight') return 'R-Shift'; if (code === 'AltLeft') return 'L-Alt'; if (code === 'AltRight') return 'R-Alt'; if (code === 'Space') return 'Space'; if (code === 'Slash') return '/'; if (code === 'Period') return '.'; if (code === 'Comma') return ','; if (code === 'BracketLeft') return '['; if (code === 'BracketRight') return ']'; if (code === 'Backslash') return '\\'; if (code.indexOf('Numpad') === 0) return 'NUM' + code.slice(6); var s = code.replace('Key', '').replace('Arrow', '').replace('Digit', ''); return s.toUpperCase(); }
+  var PLAYER_COLORS = { 1: 'var(--p1-color)', 2: 'var(--p2-color)', 3: 'var(--p3-color)', 4: 'var(--p4-color)' };
+  var PLAYER_HEX = { 1: '#ff4466', 2: '#44aaff', 3: '#ffaa22', 4: '#aa66ff' };
+  function playerColor(f) { return PLAYER_COLORS[f.playerIndex] || PLAYER_COLORS[1]; }
+  function playerHex(f) { return PLAYER_HEX[f.playerIndex] || PLAYER_HEX[1]; }
+  function playerKeymap(f) { return keymaps['p' + f.playerIndex] || keymaps.p1; }
   function updatePrompt() {
     var prompt = document.getElementById('prompt'); var show = false;
     for (var i = 0; i < fighters.length; i++) { var f = fighters[i];
-      if (f.state === 'climbing' && f.stateTimer >= K.CORNER_CLIMB_DURATION) { var pos = f.rig.root.position.clone(); pos.y += 1; pos.project(camera); prompt.style.left = ((pos.x * 0.5 + 0.5) * innerWidth) + 'px'; prompt.style.top = ((-pos.y * 0.5 + 0.5) * innerHeight) + 'px'; var pk = f.isP1 ? fmt(keymaps.p1.punch) : fmt(keymaps.p2.punch); var gk = f.isP1 ? fmt(keymaps.p1.grapple) : fmt(keymaps.p2.grapple); prompt.textContent = 'DIVE! [' + pk + '/' + gk + ']'; prompt.style.display = 'block'; show = true; break; }
+      if (f.state === 'climbing' && f.stateTimer >= K.CORNER_CLIMB_DURATION) { var pos = f.rig.root.position.clone(); pos.y += 1; pos.project(camera); prompt.style.left = ((pos.x * 0.5 + 0.5) * innerWidth) + 'px'; prompt.style.top = ((-pos.y * 0.5 + 0.5) * innerHeight) + 'px'; var km = playerKeymap(f); var pk = fmt(km.punch); var gk = fmt(km.grapple); prompt.textContent = 'DIVE! [' + pk + '/' + gk + ']'; prompt.style.display = 'block'; show = true; break; }
       if (f.state === 'idle' || f.state === 'walking' || f.state === 'outside') {
         var nw = findNearbyWeapon(f.rig.root.position, K.WEAPON_PICKUP_RANGE);
-        if (nw) { var pos2 = f.rig.root.position.clone(); pos2.y += 2.5; pos2.project(camera); prompt.style.left = ((pos2.x * 0.5 + 0.5) * innerWidth) + 'px'; prompt.style.top = ((-pos2.y * 0.5 + 0.5) * innerHeight) + 'px'; var key = f.isP1 ? fmt(keymaps.p1.interact) : fmt(keymaps.p2.interact); prompt.textContent = 'PICK UP ' + nw.type.toUpperCase() + ' [' + key + ']'; prompt.style.display = 'block'; show = true; break; }
+        if (nw) { var pos2 = f.rig.root.position.clone(); pos2.y += 2.5; pos2.project(camera); prompt.style.left = ((pos2.x * 0.5 + 0.5) * innerWidth) + 'px'; prompt.style.top = ((-pos2.y * 0.5 + 0.5) * innerHeight) + 'px'; var key = fmt(playerKeymap(f).interact); prompt.textContent = 'PICK UP ' + nw.type.toUpperCase() + ' [' + key + ']'; prompt.style.display = 'block'; show = true; break; }
       }
     }
     if (!show) prompt.style.display = 'none';
@@ -1175,6 +1250,9 @@
       if (!gameOver && !isPaused) {
         if (fighter1.isAI && fighter1.aiInput) fighter1.aiInput.update(dt);
         if (fighter2.isAI && fighter2.aiInput) fighter2.aiInput.update(dt);
+        if (fighter3 && fighter3.isAI && fighter3.aiInput) fighter3.aiInput.update(dt);
+        if (fighter4 && fighter4.isAI && fighter4.aiInput) fighter4.aiInput.update(dt);
+        updateOpponentTargeting();
         for (var i = 0; i < fighters.length; i++) updateFighter(fighters[i], dt);
         if (currentMatchType === 'table' && getActiveTableCount() === 0) { tableRespawnTimer -= dt; if (tableRespawnTimer <= 0) { createWeapon('table', (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10); flashMessage('NEW TABLE!', '#ffee44'); tableRespawnTimer = 0; } }
         if (controlsFadeTimer > 0) { controlsFadeTimer -= dt; if (controlsFadeTimer <= 0) { document.getElementById('controlsP1').classList.add('collapsed'); document.getElementById('controlsP2').classList.add('collapsed'); } }
@@ -1186,6 +1264,8 @@
     if (flameGroup.visible) { for (var fl = 0; fl < flameSprites.length; fl++) { var fs = flameSprites[fl], fu = fs.userData; var flick = 0.85 + 0.3 * Math.sin(now * 0.01 + fu.phase) + 0.15 * Math.sin(now * 0.037 + fu.phase * 2); fs.scale.set(fu.baseX * flick, fu.baseY * (0.9 + 0.2 * Math.sin(now * 0.02 + fu.phase)), 1); fs.material.opacity = 0.7 + 0.3 * Math.sin(now * 0.015 + fu.phase); } }
     indicator1.position.x = wrestler1.root.position.x; indicator1.position.z = wrestler1.root.position.z; indicator1.visible = matchState === 'combat';
     indicator2.position.x = wrestler2.root.position.x; indicator2.position.z = wrestler2.root.position.z; indicator2.visible = matchState === 'combat';
+    if (indicator3) { indicator3.position.x = wrestler3.root.position.x; indicator3.position.z = wrestler3.root.position.z; indicator3.visible = matchState === 'combat'; }
+    if (indicator4) { indicator4.position.x = wrestler4.root.position.x; indicator4.position.z = wrestler4.root.position.z; indicator4.visible = matchState === 'combat'; }
     if (cameraShake > 0 && !isPaused) { camera.position.x += (Math.random() - 0.5) * cameraShake * 0.3; camera.position.y += (Math.random() - 0.5) * cameraShake * 0.3; cameraShake = Math.max(0, cameraShake - dt * 2.5); }
     updateHUD();
     if (matchState === 'combat' && !isPaused) updatePrompt();

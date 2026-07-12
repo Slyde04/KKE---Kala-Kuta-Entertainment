@@ -114,9 +114,18 @@
   .mode-card { width:230px; border:2px solid #555; border-radius:10px; padding:24px; cursor:pointer; background:rgba(15,15,25,0.7); transition:all 0.18s; text-align:center; }
   .mode-card:hover, .mode-card.focused { border-color:var(--accent); transform:translateY(-4px); box-shadow:0 0 24px rgba(255,238,68,0.3); background:rgba(40,40,60,0.9); }
   .mode-card.selected { border-color:var(--accent); background:rgba(255,238,68,0.12); box-shadow:0 0 24px rgba(255,238,68,0.4); }
+  .mode-card.disabled { opacity:0.4; cursor:not-allowed; pointer-events:none; }
+  .mode-card.disabled .mode-name::after { content:' \1F512'; }
   .mode-name { font-family:'Teko',sans-serif; font-size:38px; line-height:1; }
   .mode-desc { font-size:14px; color:#aaa; margin-top:8px; }
   .mode-select-actions { display:flex; justify-content:space-between; margin-top:24px; }
+
+  /* ---- Match structure: prominent 1-on-1 row up top, then a row of the
+     multi-man types below it (matches the layout you sketched). ---- */
+  #structureSelect .mode-grid-primary { display:flex; margin:20px 0 14px; }
+  #structureSelect .mode-grid-primary .mode-card { flex:1; width:auto; padding:20px 24px; }
+  #structureSelect .mode-grid-secondary { display:flex; gap:18px; flex-wrap:wrap; margin-bottom:6px; }
+  #structureSelect .mode-grid-secondary .mode-card { flex:1; width:auto; min-width:180px; }
 
   /* ---- VS preview row (mode select top) ---- */
   .vs-row { display:flex; align-items:center; justify-content:center; gap:30px; margin-bottom:6px; }
@@ -186,10 +195,15 @@
   <div class="sub-container">
     <div class="sub-title">MATCH STRUCTURE <span>// HOW MANY FIGHTERS?</span></div>
     <div class="hint-text">Pick the match structure first, then the stipulation, then your fighters.</div>
-    <div class="mode-grid" id="structureGrid">
-      <div class="mode-card selected" data-players="2"><div class="mode-name">1-ON-1</div><div class="mode-desc">Classic head-to-head.</div></div>
-      <div class="mode-card" data-players="3"><div class="mode-name">TRIPLE THREAT</div><div class="mode-desc">3-way free-for-all. Any pinfall wins.</div></div>
-      <div class="mode-card" data-players="4"><div class="mode-name">FATAL 4-WAY</div><div class="mode-desc">4-way chaos. Any pinfall wins.</div></div>
+    <div id="structureGrid">
+      <div class="mode-grid-primary">
+        <div class="mode-card selected" data-players="2"><div class="mode-name">1-ON-1</div><div class="mode-desc">Classic head-to-head.</div></div>
+      </div>
+      <div class="mode-grid-secondary">
+        <div class="mode-card" data-players="3"><div class="mode-name">TRIPLE THREAT</div><div class="mode-desc">3-way free-for-all. Any pinfall wins.</div></div>
+        <div class="mode-card" data-players="4"><div class="mode-name">FATAL 4-WAY</div><div class="mode-desc">4-way chaos. Any pinfall wins.</div></div>
+        <div class="mode-card disabled"><div class="mode-name">TAG TEAM</div><div class="mode-desc">2v2. Coming soon.</div></div>
+      </div>
     </div>
     <div class="mode-select-actions">
       <button class="btn" id="structBack">BACK</button>
@@ -470,7 +484,7 @@
   });
 
   /* ================= MATCH STRUCTURE (1-on-1 / triple threat / fatal 4-way) ================= */
-  var structureCards = document.querySelectorAll('#structureGrid .mode-card');
+  var structureCards = document.querySelectorAll('#structureGrid .mode-card:not(.disabled)');
   var selectedStructureIndex = 0;
   function updateStructFocus() { structureCards.forEach(function (c, i) { c.classList.toggle('focused', i === focusIndex); }); }
   structureCards.forEach(function (card, i) {

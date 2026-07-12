@@ -14,15 +14,15 @@
   /* ---------------- Constants ---------------- */
   var RING_HALF = 6;
   var RING_FLOOR_Y = 0.8;
-  var WALK_SPEED = 4.2, SPRINT_SPEED = 7.5, OUTSIDE_SPEED = 1.8;
-  var PUNCH_DURATION = 0.35, PUNCH_RANGE = 1.9, PUNCH_DAMAGE = 12;
-  var GRAPPLE_RANGE = 2.1, HITSTUN_DURATION = 0.55;
-  var FINISHER_DAMAGE = 45, REVERSAL_WINDOW = 0.3, GRAPPLE_HOLD_TIME = 0.9;
+  var WALK_SPEED = 3.5, SPRINT_SPEED = 6.2, OUTSIDE_SPEED = 1.8;
+  var PUNCH_DURATION = 0.5, PUNCH_RANGE = 1.9, PUNCH_DAMAGE = 12;
+  var GRAPPLE_RANGE = 2.1, HITSTUN_DURATION = 0.75;
+  var FINISHER_DAMAGE = 45, REVERSAL_WINDOW = 0.3, GRAPPLE_HOLD_TIME = 1.15;
   var ARENA_LIMIT = 26, KNOCKDOWN_DAMAGE_THRESHOLD = 25;
-  var DOWNED_DURATION = 3.0, POST_HEIGHT = 3.4, CORNER_CLIMB_DURATION = 0.65, CORNER_INTERACT_RADIUS = 1.6;
-  var DIVE_DURATION = 0.55, DIVE_DAMAGE = 35, DIVE_HIT_RANGE = 2.3, MISSED_DIVE_DURATION = 1.2, ENTERING_DURATION = 0.8;
-  var PIN_DURATION = 4.0, FAINT_DURATION = 5.5;
-  var ROPE_CLIMB_DURATION = 0.6, ROPE_JUMP_DURATION = 0.35, ROPE_INTERACT_DIST = 1.5;
+  var DOWNED_DURATION = 3.6, POST_HEIGHT = 3.4, CORNER_CLIMB_DURATION = 0.8, CORNER_INTERACT_RADIUS = 1.6;
+  var DIVE_DURATION = 0.7, DIVE_DAMAGE = 35, DIVE_HIT_RANGE = 2.3, MISSED_DIVE_DURATION = 1.4, ENTERING_DURATION = 0.8;
+  var PIN_DURATION = 4.0, FAINT_DURATION = 6.2;
+  var ROPE_CLIMB_DURATION = 0.75, ROPE_JUMP_DURATION = 0.45, ROPE_INTERACT_DIST = 1.5;
   var CONTROLS_FADE_DELAY = 8, WEAPON_PICKUP_RANGE = 2.0, TABLE_SLAM_RANGE = 2.5;
   var DIVE_TABLE_CRASH_RANGE = 2.0, TABLE_RESPAWN_DELAY = 5.0;
   var STICK_DEADZONE = 0.28;
@@ -210,7 +210,7 @@
   function resetLimb(l) { l.rootPivot.rotation.set(0, 0, 0); l.midPivot.rotation.set(0, 0, 0); }
   function lerpAngle(a, b, t) { var d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * t; }
   function poseIdle(r, t) { var b = Math.sin(t * 2.2) * 0.04; r.torsoPivot.rotation.x = b * 0.4; r.torsoPivot.rotation.z = 0; r.torsoPivot.position.y = 0.1 + b * 0.5; r.headPivot.rotation.y = Math.sin(t * 0.6) * 0.12; r.headPivot.rotation.x = 0; r.armL.rootPivot.rotation.set(0, 0, 0.18); r.armL.midPivot.rotation.set(-0.35, 0, 0); r.armR.rootPivot.rotation.set(0, 0, -0.18); r.armR.midPivot.rotation.set(-0.35, 0, 0); r.legL.rootPivot.rotation.set(0, 0, 0.06); r.legL.midPivot.rotation.set(0, 0, 0); r.legR.rootPivot.rotation.set(0, 0, -0.06); r.legR.midPivot.rotation.set(0, 0, 0); }
-  function poseWalk(r, t, sf) { var f = t * 9 * Math.max(0.4, sf); r.armL.rootPivot.rotation.set(Math.sin(f) * 0.7, 0, 0.15); r.armL.midPivot.rotation.set(-0.4 + Math.sin(f) * 0.15, 0, 0); r.armR.rootPivot.rotation.set(-Math.sin(f) * 0.7, 0, -0.15); r.armR.midPivot.rotation.set(-0.4 - Math.sin(f) * 0.15, 0, 0); r.legL.rootPivot.rotation.set(-Math.sin(f) * 0.65, 0, 0.05); r.legL.midPivot.rotation.set(Math.max(0, Math.sin(f)) * 0.8, 0, 0); r.legR.rootPivot.rotation.set(Math.sin(f) * 0.65, 0, -0.05); r.legR.midPivot.rotation.set(Math.max(0, -Math.sin(f)) * 0.8, 0, 0); r.torsoPivot.rotation.x = Math.abs(Math.sin(f)) * 0.06; r.torsoPivot.rotation.z = 0; r.torsoPivot.position.y = 0.1 + Math.abs(Math.sin(f)) * 0.06; r.headPivot.rotation.x = 0; r.headPivot.rotation.y = 0; }
+  function poseWalk(r, t, sf) { var f = t * 7.5 * Math.max(0.4, sf); r.armL.rootPivot.rotation.set(Math.sin(f) * 0.7, 0, 0.15); r.armL.midPivot.rotation.set(-0.4 + Math.sin(f) * 0.15, 0, 0); r.armR.rootPivot.rotation.set(-Math.sin(f) * 0.7, 0, -0.15); r.armR.midPivot.rotation.set(-0.4 - Math.sin(f) * 0.15, 0, 0); r.legL.rootPivot.rotation.set(-Math.sin(f) * 0.65, 0, 0.05); r.legL.midPivot.rotation.set(Math.max(0, Math.sin(f)) * 0.8, 0, 0); r.legR.rootPivot.rotation.set(Math.sin(f) * 0.65, 0, -0.05); r.legR.midPivot.rotation.set(Math.max(0, -Math.sin(f)) * 0.8, 0, 0); r.torsoPivot.rotation.x = Math.abs(Math.sin(f)) * 0.06; r.torsoPivot.rotation.z = 0; r.torsoPivot.position.y = 0.1 + Math.abs(Math.sin(f)) * 0.06; r.headPivot.rotation.x = 0; r.headPivot.rotation.y = 0; }
   function poseStance(r, t) { var b = Math.sin(t * 4) * 0.04; r.torsoPivot.position.y = 0.1 + b; r.torsoPivot.rotation.x = 0.12; r.torsoPivot.rotation.z = 0; r.headPivot.rotation.x = 0.05; r.headPivot.rotation.y = 0; r.legL.rootPivot.rotation.set(0.12, 0, 0.18); r.legL.midPivot.rotation.set(0.35, 0, 0); r.legR.rootPivot.rotation.set(0.12, 0, -0.18); r.legR.midPivot.rotation.set(0.35, 0, 0); r.armL.rootPivot.rotation.set(-0.2, 0, 0.3); r.armL.midPivot.rotation.set(-0.7, 0, 0); r.armR.rootPivot.rotation.set(-0.2, 0, -0.3); r.armR.midPivot.rotation.set(-0.7, 0, 0); }
   function poseHitstun(r, t) { r.torsoPivot.rotation.x = -0.35 - Math.sin(t * 25) * 0.08; r.torsoPivot.position.y = 0.1; r.headPivot.rotation.x = -0.4; r.headPivot.rotation.y = Math.sin(t * 15) * 0.15; r.armL.rootPivot.rotation.set(-0.6, 0, 0.4); r.armL.midPivot.rotation.set(-1.0, 0, 0); r.armR.rootPivot.rotation.set(-0.6, 0, -0.4); r.armR.midPivot.rotation.set(-1.0, 0, 0); r.legL.rootPivot.rotation.set(-0.2, 0, 0.15); r.legL.midPivot.rotation.set(0.5, 0, 0); r.legR.rootPivot.rotation.set(-0.2, 0, -0.15); r.legR.midPivot.rotation.set(0.5, 0, 0); }
   function poseDowned(r, t) { var tw = Math.sin(t * 3) * 0.02; r.torsoPivot.rotation.x = -Math.PI / 2.1 + tw; r.torsoPivot.position.y = -0.5; r.torsoPivot.rotation.z = 0.1; r.headPivot.rotation.x = -0.3; r.headPivot.rotation.y = 0.2; r.armL.rootPivot.rotation.set(-1.3, 0.3, 0.6); r.armL.midPivot.rotation.set(-0.4, 0, 0); r.armR.rootPivot.rotation.set(-1.3, -0.3, -0.6); r.armR.midPivot.rotation.set(-0.4, 0, 0); r.legL.rootPivot.rotation.set(-0.5, 0, 0.3); r.legL.midPivot.rotation.set(1.0, 0, 0); r.legR.rootPivot.rotation.set(-0.5, 0, -0.2); r.legR.midPivot.rotation.set(0.8, 0, 0); }
@@ -403,9 +403,9 @@
   /* Drives the shared `keys` object that the real input also uses. */
   function createAIInput(fighter, difficulty, keys) {
     var diffMap = {
-      easy: { reactionDelay: 0.8, reversalChance: 0.05, mashRate: 4, grappleAggression: 0.2, sprintChance: 0.1, decisionJitter: 0.4 },
-      normal: { reactionDelay: 0.4, reversalChance: 0.25, mashRate: 8, grappleAggression: 0.5, sprintChance: 0.4, decisionJitter: 0.2 },
-      hard: { reactionDelay: 0.12, reversalChance: 0.65, mashRate: 18, grappleAggression: 0.9, sprintChance: 0.85, decisionJitter: 0.03 }
+      easy: { reactionDelay: 1.0, reversalChance: 0.05, mashRate: 3.2, grappleAggression: 0.2, sprintChance: 0.1, decisionJitter: 0.4 },
+      normal: { reactionDelay: 0.55, reversalChance: 0.25, mashRate: 6.5, grappleAggression: 0.5, sprintChance: 0.4, decisionJitter: 0.2 },
+      hard: { reactionDelay: 0.18, reversalChance: 0.65, mashRate: 15, grappleAggression: 0.9, sprintChance: 0.85, decisionJitter: 0.03 }
     };
     var p = diffMap[difficulty] || diffMap.normal;
     var style = (fighter.config && fighter.config.ai && fighter.config.ai.style) || 'allrounder';

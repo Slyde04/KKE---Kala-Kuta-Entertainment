@@ -86,17 +86,23 @@
   .pause-btn:hover { border-color:var(--accent); color:var(--accent); background:rgba(40,40,60,0.9); }
   .pause-btn.primary { border-color:var(--accent); color:var(--accent); }
   .pause-hint { font-size:12px; color:#666; margin-top:20px; letter-spacing:1px; }
-  .controls-panel { position:absolute; bottom:20px; z-index:12; background:rgba(8,8,15,0.95); border-radius:10px; border:2px solid; opacity:0; transform:translateY(10px); transition:opacity 0.4s, transform 0.4s; pointer-events:none; }
-  .controls-panel.visible { opacity:1; transform:translateY(0); pointer-events:auto; }
-  .controls-panel.p1 { left:20px; border-color:var(--p1-color); }
-  .controls-panel.p2 { right:20px; border-color:var(--p2-color); }
-  .controls-body { padding:14px 16px 12px; }
-  .controls-header { font-family:'Teko',sans-serif; font-size:18px; font-weight:700; letter-spacing:3px; margin-bottom:10px; }
-  .controls-panel.p1 .controls-header { color:var(--p1-color); }
-  .controls-panel.p2 .controls-header { color:var(--p2-color); }
-  .key-row { display:flex; gap:14px; margin-bottom:8px; align-items:center; }
-  .key-cap { display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:26px; padding:0 5px; background:linear-gradient(180deg,#3a3a4e,#2a2a3a); border:1px solid #5a5a6e; border-radius:5px; font-family:'Rajdhani',monospace; font-size:14px; font-weight:700; color:#fff; }
-  body.touch .controls-panel { display:none !important; }
+  #controlDots { position:absolute; bottom:16px; left:50%; transform:translateX(-50%); display:flex; gap:12px; z-index:12; }
+  .control-dot { width:24px; height:24px; border-radius:50%; cursor:pointer; position:relative; border:2px solid rgba(255,255,255,0.6); box-shadow:0 0 10px rgba(0,0,0,0.7); transition:transform 0.15s; }
+  .control-dot:hover { transform:scale(1.3); }
+  .control-dot.p1 { background:var(--p1-color); }
+  .control-dot.p2 { background:var(--p2-color); }
+  .control-dot.p3 { background:var(--p3-color); }
+  .control-dot.p4 { background:var(--p4-color); }
+  .control-tooltip { position:absolute; bottom:34px; left:50%; transform:translateX(-50%); background:rgba(8,8,15,0.97); border:2px solid; border-radius:8px; padding:10px 14px; min-width:160px; opacity:0; pointer-events:none; transition:opacity 0.15s; font-size:12px; text-align:left; }
+  .control-dot:hover .control-tooltip { opacity:1; }
+  .control-dot.p1 .control-tooltip { border-color:var(--p1-color); }
+  .control-dot.p2 .control-tooltip { border-color:var(--p2-color); }
+  .control-dot.p3 .control-tooltip { border-color:var(--p3-color); }
+  .control-dot.p4 .control-tooltip { border-color:var(--p4-color); }
+  .control-tooltip .ct-header { font-family:'Teko',sans-serif; font-size:17px; margin-bottom:5px; letter-spacing:2px; }
+  .control-tooltip .ct-row { display:flex; justify-content:space-between; gap:14px; margin-bottom:3px; align-items:center; white-space:nowrap; }
+  .control-tooltip .ct-row .key-cap { display:inline-flex; align-items:center; justify-content:center; min-width:24px; height:20px; padding:0 4px; background:linear-gradient(180deg,#3a3a4e,#2a2a3a); border:1px solid #5a5a6e; border-radius:4px; font-family:'Rajdhani',monospace; font-size:11px; font-weight:700; color:#fff; margin-left:3px; }
+  body.touch #controlDots { display:none !important; }
   .back-link { position:absolute; top:12px; left:12px; z-index:12; font-family:'Teko',sans-serif; font-size:20px; padding:4px 14px; border:2px solid #555; background:rgba(0,0,0,0.6); color:#aaa; cursor:pointer; text-decoration:none; transition:all 0.2s; }
   .back-link:hover { border-color:var(--accent); color:var(--accent); }
   #credits { position:absolute; bottom:4px; right:8px; font-size:11px; color:#666; z-index:21; pointer-events:none; }
@@ -133,8 +139,12 @@
   </svg>
   <div class="pin-hint" id="pinHint">[ F ] TIME IT!</div>
 </div>
-<div id="controlsP1" class="controls-panel p1"><div class="controls-body"><div class="controls-header">PLAYER 1</div><div class="key-row"><span class="key-cap">W</span><span class="key-cap">A</span><span class="key-cap">S</span><span class="key-cap">D</span> MOVE</div><div class="key-row"><span class="key-cap" style="min-width:48px;">SHIFT</span> SPRINT</div><div class="key-row"><span class="key-cap">F</span> PUNCH &nbsp;<span class="key-cap">G</span> GRAPPLE</div><div class="key-row"><span class="key-cap">R</span> FINISHER &nbsp;<span class="key-cap">V</span> CLIMB</div></div></div>
-<div id="controlsP2" class="controls-panel p2"><div class="controls-body"><div class="controls-header">PLAYER 2</div><div class="key-row"><span class="key-cap">&#8593;</span><span class="key-cap">&#8592;</span><span class="key-cap">&#8595;</span><span class="key-cap">&#8594;</span> MOVE</div><div class="key-row"><span class="key-cap" style="min-width:48px;">R-SHIFT</span> SPRINT</div><div class="key-row"><span class="key-cap">/</span> PUNCH &nbsp;<span class="key-cap">.</span> GRAPPLE</div><div class="key-row"><span class="key-cap">,</span> FINISHER &nbsp;<span class="key-cap">M</span> CLIMB</div></div></div>
+<div id="controlDots">
+  <div class="control-dot p1" id="dotP1"><div class="control-tooltip" id="tipP1"></div></div>
+  <div class="control-dot p2" id="dotP2"><div class="control-tooltip" id="tipP2"></div></div>
+  <div class="control-dot p3" id="dotP3" style="display:none;"><div class="control-tooltip" id="tipP3"></div></div>
+  <div class="control-dot p4" id="dotP4" style="display:none;"><div class="control-tooltip" id="tipP4"></div></div>
+</div>
 <div id="nameCard"><div class="color-bar" id="nameCardBar"></div><div class="text-area" id="nameCardText"><div class="wrestler-name" id="nameCardName"></div><div class="wrestler-subtitle" id="nameCardSubtitle"></div></div></div>
 <div id="entranceFlash"></div>
 <div id="skipHint">[ ENTER ] SKIP ENTRANCE</div>
@@ -245,7 +255,7 @@
   };
   /* Mouse panning: left-drag orbits, wheel zooms */
   document.body.addEventListener('pointerdown', function (e) {
-    if (!controls.enabled || e.target.closest('.controls-panel, .pause-overlay, .touch-btn, #joystickBase')) return;
+    if (!controls.enabled || e.target.closest('.control-dot, .pause-overlay, .touch-btn, #joystickBase')) return;
     controls._dragging = true; controls._lastPointer.x = e.clientX; controls._lastPointer.y = e.clientY;
   });
   document.body.addEventListener('pointermove', function (e) {
@@ -254,15 +264,42 @@
     controls._lastPointer.x = e.clientX; controls._lastPointer.y = e.clientY;
     controls._spherical.theta -= dx * 0.005;
     controls._spherical.phi = Math.max(controls.minPhi, Math.min(controls.maxPhi, controls._spherical.phi + dy * 0.005));
+    autoCam.manualOverrideTimer = AUTO_CAM_RESUME_DELAY; autoCam.theta = controls._spherical.theta;
   });
   document.body.addEventListener('pointerup', function () { controls._dragging = false; });
   document.body.addEventListener('wheel', function (e) {
     if (!controls.enabled) return;
     controls._spherical.radius = Math.max(controls.minDistance, Math.min(controls.maxDistance, controls._spherical.radius + e.deltaY * 0.02));
+    autoCam.manualOverrideTimer = AUTO_CAM_RESUME_DELAY;
     e.preventDefault();
   }, { passive: false });
   controls._spherical.radius = 15; controls._spherical.phi = 1.05;
   controls._spherical.theta = 0; controls.update();
+  /* ---- Auto-moving camera ----
+     During combat the camera gently auto-orbits and auto-zooms based on how
+     spread out the fighters currently are (close grapple = zoom in, someone
+     near the ropes on the far side = zoom out), instead of requiring manual
+     drag/scroll. Manual drag/scroll still works — it just pauses the auto
+     behavior for a few seconds so it never fights the player's input. */
+  var autoCam = { manualOverrideTimer: 0, theta: 0 };
+  var AUTO_CAM_RESUME_DELAY = 3.0;
+  function updateAutoCamera(dt) {
+    var active = fighters.filter(function (f) { return !(f.state === 'fainted' && f.faintedDuration >= 999); });
+    if (active.length === 0) return;
+    var cx = 0, cz = 0;
+    for (var i = 0; i < active.length; i++) { cx += active[i].rig.root.position.x; cz += active[i].rig.root.position.z; }
+    cx /= active.length; cz /= active.length;
+    var maxDist = 4;
+    for (var a = 0; a < active.length; a++) for (var b = a + 1; b < active.length; b++) { var d = active[a].rig.root.position.distanceTo(active[b].rig.root.position); if (d > maxDist) maxDist = d; }
+    var targetRadius = Math.max(10, Math.min(24, 9 + maxDist * 1.1));
+    var followSpeed = Math.min(1, dt * 1.5);
+    controls._target.x += (cx - controls._target.x) * followSpeed;
+    controls._target.z += (cz - controls._target.z) * followSpeed;
+    if (autoCam.manualOverrideTimer > 0) { autoCam.manualOverrideTimer -= dt; return; }
+    controls._spherical.radius += (targetRadius - controls._spherical.radius) * Math.min(1, dt * 0.8);
+    autoCam.theta += dt * 0.045;
+    controls._spherical.theta = autoCam.theta;
+  }
 
   var defaultAmbient = new THREE.AmbientLight(0x404060, 0.55);
   var defaultKeyColor = 0xfff0e0, defaultSpotColor = 0xffe0c0;
@@ -496,10 +533,10 @@
      Three-count structure: the needle does ONE full revolution per count. Miss
      it, and the wheel vanishes for exactly 1s (ref's hand hits the mat), then
      reappears with the target relocated for the next count. Three misses and
-     the pin succeeds. The "1,2,3.mp3" countdown plays once at pin start, its
-     playbackRate scaled to how fast/slow this particular pin's three counts
-     are running (based on the pinned fighter's health) — not frame-perfectly
-     synced per count, but the overall pace tracks the wheel's tempo. */
+     the pin succeeds. Each count plays its own file (1.mp3, 2.mp3, 3.mp3)
+     right as that count begins, with playbackRate scaled to how fast/slow
+     THAT specific count is running (based on the pinned fighter's health) —
+     genuinely per-count synced now, not an approximation. */
   var pinWheel = { active: false, phase: 'active', countIndex: 0, angle: 0, speed: 0, revDurations: [2.6, 2.6, 2.6], targetWidths: [70, 70, 70], targetStart: 0, targetWidth: 0, bufferWidth: 14, kickedOut: false, closeCallFlash: 0, gapTimer: 0, audio: null };
   function polarPt(cx, cy, r, angDeg) { var a = (angDeg - 90) * Math.PI / 180; return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) }; }
   function describeArc(cx, cy, r, startDeg, endDeg) { var s = polarPt(cx, cy, r, endDeg), e = polarPt(cx, cy, r, startDeg); var large = (endDeg - startDeg) <= 180 ? '0' : '1'; return ['M', s.x, s.y, 'A', r, r, 0, large, 0, e.x, e.y].join(' '); }
@@ -521,13 +558,11 @@
     document.getElementById('pinTargetArc').setAttribute('d', describeArc(110, 110, 88, pinWheel.targetStart, pinWheel.targetStart + pinWheel.targetWidth));
     document.getElementById('pinBufferArc').setAttribute('d', describeArc(110, 110, 88, pinWheel.targetStart - pinWheel.bufferWidth, pinWheel.targetStart + pinWheel.targetWidth + pinWheel.bufferWidth));
   }
-  function playPinCountAudio() {
+  function playPinCountAudio(countIndex) {
     try {
       if (pinWheel.audio) pinWheel.audio.pause();
-      var total = pinWheel.revDurations[0] + pinWheel.revDurations[1] + pinWheel.revDurations[2];
-      var baseline = 2.6 * (1.15 + 1.0 + 0.78);
-      var rate = Math.max(0.65, Math.min(1.7, baseline / total));
-      var a = new Audio('1,2,3.mp3'); a.playbackRate = rate; a.volume = sfxVolume != null ? sfxVolume : 0.9;
+      var rate = Math.max(0.65, Math.min(1.7, 2.2 / pinWheel.revDurations[countIndex]));
+      var a = new Audio((countIndex + 1) + '.mp3'); a.playbackRate = rate; a.volume = sfxVolume != null ? sfxVolume : 0.9;
       a.play().catch(function () {}); pinWheel.audio = a;
     } catch (e) {}
   }
@@ -540,7 +575,7 @@
     document.getElementById('pinWheelSvg').style.visibility = 'visible';
     document.getElementById('pinCount').style.opacity = '0';
     resetPinHint(opp);
-    playPinCountAudio();
+    playPinCountAudio(0);
   }
   function updatePinWheel(dt, opp) {
     if (!pinWheel.active) return;
@@ -553,6 +588,7 @@
         rollPinCountVisuals(); pinWheel.angle = 0; pinWheel.phase = 'active';
         document.getElementById('pinWheelSvg').style.visibility = 'visible';
         resetPinHint(opp);
+        playPinCountAudio(pinWheel.countIndex);
       }
       return;
     }
@@ -1130,9 +1166,30 @@
   };
 
   /* ---- Combat start ---- */
-  var controlsFadeTimer = 0;
-  function showControlPanels() { if (touchState.isTouch) return; document.getElementById('controlsP1').classList.add('visible'); document.getElementById('controlsP2').classList.add('visible'); document.getElementById('controlsP1').classList.remove('collapsed'); document.getElementById('controlsP2').classList.remove('collapsed'); controlsFadeTimer = K.CONTROLS_FADE_DELAY; }
-  function hideControlPanels() { document.getElementById('controlsP1').classList.remove('visible'); document.getElementById('controlsP2').classList.remove('visible'); }
+  function buildControlTooltip(prefix, km) {
+    var el = document.getElementById('tip' + prefix.toUpperCase());
+    el.innerHTML = '<div class="ct-header">' + prefix.toUpperCase() + ' CONTROLS</div>' +
+      '<div class="ct-row"><span>Move</span><span><span class="key-cap">' + fmt(km.up) + '</span><span class="key-cap">' + fmt(km.left) + '</span><span class="key-cap">' + fmt(km.down) + '</span><span class="key-cap">' + fmt(km.right) + '</span></span></div>' +
+      '<div class="ct-row"><span>Sprint</span><span class="key-cap">' + fmt(km.sprint) + '</span></div>' +
+      '<div class="ct-row"><span>Punch</span><span class="key-cap">' + fmt(km.punch) + '</span></div>' +
+      '<div class="ct-row"><span>Grapple</span><span class="key-cap">' + fmt(km.grapple) + '</span></div>' +
+      '<div class="ct-row"><span>Finisher</span><span class="key-cap">' + fmt(km.finisher) + '</span></div>' +
+      '<div class="ct-row"><span>Climb/Interact</span><span class="key-cap">' + fmt(km.interact) + '</span></div>';
+  }
+  /* Small hover-reveal colored dot per HUMAN player, instead of big always-on
+     panels — only shows up when you actually hover it, so it never sits there
+     covering the screen. One dot per active human player, skipped entirely
+     for CPU-controlled slots (nothing to remind them of). */
+  function setupControlDots() {
+    var defs = [['p1', fighter1, keymaps.p1], ['p2', fighter2, keymaps.p2], ['p3', fighter3, keymaps.p3], ['p4', fighter4, keymaps.p4]];
+    defs.forEach(function (d) {
+      var prefix = d[0], f = d[1], km = d[2];
+      var dot = document.getElementById('dot' + prefix.toUpperCase());
+      if (touchState.isTouch) { dot.style.display = 'none'; return; }
+      if (f && !f.isAI) { dot.style.display = 'block'; buildControlTooltip(prefix, km); }
+      else dot.style.display = 'none';
+    });
+  }
   function applyMatchTypeSettings() {
     currentKnockdownThreshold = K.KNOCKDOWN_DAMAGE_THRESHOLD; currentFaintDuration = K.FAINT_DURATION;
     defaultAmbient.color.setHex(0x404060); keyLight.color.setHex(defaultKeyColor); spot.color.setHex(defaultSpotColor); rimL.color.setHex(0xff4466); rimR.color.setHex(0x44aaff); scene.fog.color.setHex(0x08080f); scene.background.setHex(0x08080f);
@@ -1155,6 +1212,7 @@
     }
     for (var i = 0; i < fighters.length; i++) { var f = fighters[i]; f.health = 100; f.momentum = 0; f.infernoMeter = 0; f.comboStreak = 0; f.punchHits = 0; f.knockdowns = 0; f.state = 'idle'; f.stateTimer = 0; f.immuneTimer = 0; f.knockback.set(0, 0, 0); f.holdingWeapon = null; f.finisherReady = false; f.faintedByPin = false; f.pendingKnockdown = false; f.reversalAttempted = false; f.punchHasHit = false; f.pinMeter = 0.5; f.pinTimer = 0; }
     controls.enabled = true; controls._target.set(0, 1.4, 0); controls._spherical.radius = 15; controls._spherical.phi = 1.05; controls._spherical.theta = 0; controls.update();
+    autoCam.theta = 0; autoCam.manualOverrideTimer = 0;
     /* Position everyone from ENTRANCE_CONFIGS' ringPos/ringFacing — already
        correctly computed per fighter for both the 2-player and 3-4 player
        (COMBAT_START_MULTI) layouts, so this can't drift out of sync with
@@ -1169,7 +1227,7 @@
       K.resetLimb(rf.rig.armL); K.resetLimb(rf.rig.armR);
     }
     document.getElementById('hud').classList.add('visible'); document.getElementById('crowdMeter').classList.add('visible'); document.getElementById('skipHint').classList.remove('visible');
-    showControlPanels(); flashMessage('FIGHT!', '#ffee44'); crowdEvent(0.8);
+    setupControlDots(); flashMessage('FIGHT!', '#ffee44'); crowdEvent(0.8);
   }
 
   /* ---- HUD / prompt ---- */
@@ -1246,6 +1304,7 @@
          restart, fallback timeout), force the skip hint off every frame here so
          it can never linger on screen. Cheap no-op once already hidden. */
       document.getElementById('skipHint').classList.remove('visible');
+      if (!gameOver) updateAutoCamera(dt);
       controls.update();
       if (!gameOver && !isPaused) {
         if (fighter1.isAI && fighter1.aiInput) fighter1.aiInput.update(dt);
@@ -1255,7 +1314,6 @@
         updateOpponentTargeting();
         for (var i = 0; i < fighters.length; i++) updateFighter(fighters[i], dt);
         if (currentMatchType === 'table' && getActiveTableCount() === 0) { tableRespawnTimer -= dt; if (tableRespawnTimer <= 0) { createWeapon('table', (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10); flashMessage('NEW TABLE!', '#ffee44'); tableRespawnTimer = 0; } }
-        if (controlsFadeTimer > 0) { controlsFadeTimer -= dt; if (controlsFadeTimer <= 0) { document.getElementById('controlsP1').classList.add('collapsed'); document.getElementById('controlsP2').classList.add('collapsed'); } }
       } else { for (var j = 0; j < fighters.length; j++) { var f = fighters[j]; f.poseTime += dt; if (f.health > 0 && f.state !== 'fainted') K.poseIdle(f.rig, f.poseTime); else K.poseFainted(f.rig, f.poseTime); } }
     }
     if (!isPaused) crowdExcitement = Math.max(0, crowdExcitement - dt * 0.35);
